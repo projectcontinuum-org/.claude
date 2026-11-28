@@ -329,6 +329,30 @@
       "type": "module",
       "label": "ContextDocuments (language-server-extension/browser)",
       "doc": "workbench.md"
+    },
+    {
+      "id": "script-editor-native",
+      "type": "concept",
+      "label": "Native Kotlin script editor (temp file + fwcd.kotlin)",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "script-editor-units",
+      "type": "module",
+      "label": "workflow-editor-extension src/common/script-editor (pure) + src/browser/script-editor (glue)",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "seed-kotlin-settings",
+      "type": "file",
+      "label": "continuum-workbench/scripts/seed-kotlin-settings.js",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "system-tests-kotlin-native",
+      "type": "file",
+      "label": "continuum-system-tests/suites/ui/kotlin-native.mjs",
+      "doc": "dev-environment.md"
     }
   ],
   "edges": [
@@ -699,6 +723,26 @@
       "to": "language-server-extension",
       "type": "calls",
       "via": "attach(model, language, registrationId, scriptContext)"
+    },
+    {
+      "from": "script-editor-native",
+      "to": "workbench",
+      "type": "part-of"
+    },
+    {
+      "from": "script-editor-units",
+      "to": "script-editor-native",
+      "type": "part-of"
+    },
+    {
+      "from": "seed-kotlin-settings",
+      "to": "script-editor-native",
+      "type": "part-of"
+    },
+    {
+      "from": "system-tests-kotlin-native",
+      "to": "script-editor-native",
+      "type": "part-of"
     }
   ]
 }

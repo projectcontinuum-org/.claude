@@ -1,0 +1,66 @@
+{
+  "name": "holdOnly",
+  "javaBefore": [],
+  "t_embed_ms": 1524,
+  "afterEmbed": {
+    "theia": [],
+    "monaco": [],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "output:/Git lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdOnly-mx01395i/ScriptFlowVariables.kt lang=kotlin",
+      "output:/Kotlin lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdOnly-mx01395i/Script.kt lang=kotlin"
+    ],
+    "managed": [],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs"
+    ]
+  },
+  "firstDiagnosticsMs": null,
+  "diagnostics": {
+    "theia": [],
+    "monaco": []
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "output:/Git lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdOnly-mx01395i/ScriptFlowVariables.kt lang=kotlin",
+    "output:/Kotlin lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdOnly-mx01395i/Script.kt lang=kotlin"
+  ],
+  "managed": [],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs"
+  ],
+  "completion": {
+    "attempt": 1,
+    "items": [
+      "a",
+      "All",
+      "all",
+      "Any",
+      "ctx",
+      "current",
+      "downstream",
+      "flow",
+      "for",
+      "fun",
+      "get",
+      "Int"
+    ]
+  },
+  "hover": {
+    "attempt": null,
+    "hover": []
+  },
+  "javaAfter": [
+    "2459923:874MB"
+  ]
+}

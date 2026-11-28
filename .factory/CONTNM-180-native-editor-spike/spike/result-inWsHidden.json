@@ -1,0 +1,120 @@
+{
+  "name": "inWsHidden",
+  "javaBefore": [],
+  "hiddenOpen": {
+    "visible": false,
+    "attached": false
+  },
+  "t_embed_ms": 34,
+  "afterEmbed": {
+    "theia": [],
+    "monaco": [],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "output:/Git lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHidden-mx015gg0/Script.kt lang=kotlin",
+      "breakpointinput:vs.editor.ICodeEditor%3A2 lang=plaintext",
+      "output:/Kotlin lang=plaintext"
+    ],
+    "managed": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHidden-mx015gg0/Script.kt visible=false attached=false"
+    ],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x"
+    ]
+  },
+  "firstDiagnosticsMs": 252,
+  "diagnostics": {
+    "theia": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Conflicting overloads: public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHidden-mx015gg0/Script.kt, public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x/Script.kt",
+        "line": 1
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Type mismatch: inferred type is Map<String, Any> but Int was expected",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Variable 'x' is never used",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Parameter 'row' is never used",
+        "line": 1
+      }
+    ],
+    "monaco": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Conflicting overloads: public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHidden-mx015gg0/Script.kt, public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x/Script.kt",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Type mismatch: inferred type is Map<String, Any> but Int was expected",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Variable 'x' is never used",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#71e428ab-a962-40e9-857c-d6471cfefb4c",
+        "msg": "Parameter 'row' is never used",
+        "line": 2
+      }
+    ]
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "output:/Git lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHidden-mx015gg0/Script.kt lang=kotlin",
+    "breakpointinput:vs.editor.ICodeEditor%3A2 lang=plaintext",
+    "output:/Kotlin lang=plaintext"
+  ],
+  "managed": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHidden-mx015gg0/Script.kt visible=false attached=false"
+  ],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x"
+  ],
+  "completion": {
+    "attempt": 1,
+    "items": [
+      "get(name: String)fun get(name: String): ",
+      "set(name: String, value: Any?)fun set(na",
+      "all()fun all(): Map<String, Any>",
+      "equals(other: Any?)fun equals(other: Any",
+      "hashCode()fun hashCode(): Int",
+      "toString()fun toString(): String",
+      "alsoinline fun <T> T.also(block: (T) -> ",
+      "applyinline fun <T> T.apply(block: T.() ",
+      "letinline fun <T, R> T.let(block: (T) ->",
+      "runinline fun <T, R> T.run(block: T.() -",
+      "takeIfinline fun <T> T.takeIf(predicate:",
+      "takeUnlessinline fun <T> T.takeUnless(pr"
+    ]
+  },
+  "hover": {
+    "attempt": 1,
+    "hover": [
+      "Type mismatch: inferred type is Map<String, Any> but Int was expectedkotlin(TYPE_MISMATCH)fun all(): Map<String, Any>\nAll flow variables visible to the script.View Problem (Alt+F8)No quick fixes avail"
+    ]
+  },
+  "javaAfter": [
+    "2465385:927MB"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "embedded",
+  "javaBefore": [],
+  "t_embed_ms": 16,
+  "afterEmbed": {
+    "theia": [],
+    "monaco": [],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/embedded-mx00f900/Script.kt lang=kotlin"
+    ],
+    "managed": [],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws"
+    ]
+  },
+  "firstDiagnosticsMs": null,
+  "diagnostics": {
+    "theia": [],
+    "monaco": []
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/embedded-mx00f900/Script.kt lang=kotlin"
+  ],
+  "managed": [],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws"
+  ],
+  "completion": {
+    "attempt": 1,
+    "items": [
+      "all",
+      "Any",
+      "ctx",
+      "flow",
+      "fun",
+      "Int",
+      "Map",
+      "package",
+      "row",
+      "run",
+      "script",
+      "ScriptFlowVariables"
+    ]
+  },
+  "hover": {
+    "attempt": null,
+    "hover": []
+  },
+  "javaAfter": []
+}

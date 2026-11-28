@@ -1,0 +1,140 @@
+{
+  "name": "inWsHold",
+  "javaBefore": [],
+  "t_embed_ms": 1522,
+  "afterEmbed": {
+    "theia": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 1
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Variable 'x' is never used",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Parameter 'row' is never used",
+        "line": 1
+      }
+    ],
+    "monaco": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Variable 'x' is never used",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Parameter 'row' is never used",
+        "line": 2
+      }
+    ],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "output:/Git lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHold-mx00yxa9/ScriptFlowVariables.kt lang=kotlin",
+      "output:/Kotlin lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHold-mx00yxa9/Script.kt lang=kotlin"
+    ],
+    "managed": [],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs"
+    ]
+  },
+  "firstDiagnosticsMs": 0,
+  "diagnostics": {
+    "theia": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 1
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Variable 'x' is never used",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Parameter 'row' is never used",
+        "line": 1
+      }
+    ],
+    "monaco": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Variable 'x' is never used",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Parameter 'row' is never used",
+        "line": 2
+      }
+    ]
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "output:/Git lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHold-mx00yxa9/ScriptFlowVariables.kt lang=kotlin",
+    "output:/Kotlin lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-inWsHold-mx00yxa9/Script.kt lang=kotlin"
+  ],
+  "managed": [],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs"
+  ],
+  "afterPoke": {
+    "pokes": 24,
+    "failed": true,
+    "markers": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Variable 'x' is never used",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#6e0e057a-e066-4316-aa39-df08d474857c",
+        "msg": "Parameter 'row' is never used",
+        "line": 2
+      }
+    ]
+  },
+  "completion": {
+    "attempt": null,
+    "items": []
+  },
+  "hover": {
+    "attempt": 1,
+    "hover": [
+      "null"
+    ]
+  },
+  "javaAfter": [
+    "2449527:938MB"
+  ]
+}

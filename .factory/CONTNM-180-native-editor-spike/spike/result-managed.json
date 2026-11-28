@@ -1,0 +1,69 @@
+{
+  "name": "managed",
+  "javaBefore": [],
+  "visibleOpen": {
+    "visible": true
+  },
+  "t_embed_ms": 1562,
+  "afterEmbed": {
+    "theia": [],
+    "monaco": [],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "output:/Git lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/managed-mx00kwkb/Script.kt lang=kotlin",
+      "breakpointinput:vs.editor.ICodeEditor%3A2 lang=plaintext",
+      "output:/Kotlin lang=plaintext"
+    ],
+    "managed": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/managed-mx00kwkb/Script.kt visible=true attached=true"
+    ],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws"
+    ]
+  },
+  "firstDiagnosticsMs": null,
+  "diagnostics": {
+    "theia": [],
+    "monaco": []
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "output:/Git lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/managed-mx00kwkb/Script.kt lang=kotlin",
+    "breakpointinput:vs.editor.ICodeEditor%3A2 lang=plaintext",
+    "output:/Kotlin lang=plaintext"
+  ],
+  "managed": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/managed-mx00kwkb/Script.kt visible=true attached=true"
+  ],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws"
+  ],
+  "completion": {
+    "attempt": 1,
+    "items": [
+      "all",
+      "Any",
+      "ctx",
+      "flow",
+      "fun",
+      "Int",
+      "Map",
+      "package",
+      "row",
+      "run",
+      "script",
+      "ScriptFlowVariables"
+    ]
+  },
+  "hover": {
+    "attempt": null,
+    "hover": []
+  },
+  "javaAfter": [
+    "2417464:880MB"
+  ]
+}
