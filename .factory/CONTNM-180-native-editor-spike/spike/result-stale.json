@@ -1,0 +1,128 @@
+{
+  "name": "stale",
+  "javaBefore": [],
+  "t_embed_ms": 15,
+  "afterEmbed": {
+    "theia": [],
+    "monaco": [],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "output:/Git lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-stale-mx0163sq/Script.kt lang=kotlin",
+      "output:/Kotlin lang=plaintext"
+    ],
+    "managed": [],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x"
+    ]
+  },
+  "firstDiagnosticsMs": 252,
+  "diagnostics": {
+    "theia": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Conflicting overloads: public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-stale-mx0163sq/Script.kt, public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x/Script.kt",
+        "line": 1
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Type mismatch: inferred type is Map<String, Any> but Int was expected",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Variable 'x' is never used",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Parameter 'row' is never used",
+        "line": 1
+      }
+    ],
+    "monaco": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Conflicting overloads: public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-stale-mx0163sq/Script.kt, public fun script(row: Map<String, Any>, flow: ScriptFlowVariables): Any? defined in ctx in file /home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x/Script.kt",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Type mismatch: inferred type is Map<String, Any> but Int was expected",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Variable 'x' is never used",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#a2aa5343-fa42-4e05-80f2-51a5754aae7e",
+        "msg": "Parameter 'row' is never used",
+        "line": 2
+      }
+    ]
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "output:/Git lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws/.scripts-stale-mx0163sq/Script.kt lang=kotlin",
+    "output:/Kotlin lang=plaintext"
+  ],
+  "managed": [],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWs-mx00vw31",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/holdWsPoke-mx00wpbs",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/wsPoke-mx01529x"
+  ],
+  "stale": {
+    "finalLandedMs": 745,
+    "distinctSnapshots": [
+      [
+        "2:Conflicting overloads: public fun script(row: Map<",
+        "3:Type mismatch: inferred type is Map<String, Any> b",
+        "3:Variable 'x' is never used",
+        "2:Parameter 'row' is never used"
+      ],
+      [
+        "2:Conflicting overloads: public fun script(row: Map<",
+        "6:Type mismatch: inferred type is Map<String, Any> b",
+        "6:Variable 'y' is never used",
+        "2:Parameter 'row' is never used"
+      ]
+    ],
+    "samples": 3
+  },
+  "completion": {
+    "attempt": 1,
+    "items": [
+      "get(name: String)fun get(name: String): ",
+      "set(name: String, value: Any?)fun set(na",
+      "all()fun all(): Map<String, Any>",
+      "equals(other: Any?)fun equals(other: Any",
+      "hashCode()fun hashCode(): Int",
+      "toString()fun toString(): String",
+      "alsoinline fun <T> T.also(block: (T) -> ",
+      "applyinline fun <T> T.apply(block: T.() ",
+      "letinline fun <T, R> T.let(block: (T) ->",
+      "runinline fun <T, R> T.run(block: T.() -",
+      "takeIfinline fun <T> T.takeIf(predicate:",
+      "takeUnlessinline fun <T> T.takeUnless(pr"
+    ]
+  },
+  "hover": {
+    "attempt": 1,
+    "hover": [
+      "Type mismatch: inferred type is Map<String, Any> but String was expectedkotlin(TYPE_MISMATCH)fun all(): Map<String, Any>\nAll flow variables visible to the script.View Problem (Alt+F8)No quick fixes av"
+    ]
+  },
+  "javaAfter": [
+    "2467453:922MB"
+  ]
+}

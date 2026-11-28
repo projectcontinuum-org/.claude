@@ -1,0 +1,85 @@
+{
+  "name": "workspacePre",
+  "javaBefore": [],
+  "t_embed_ms": 17,
+  "afterEmbed": {
+    "theia": [],
+    "monaco": [],
+    "models": [
+      "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+      "user-storage:/user/keymaps.json lang=jsonc",
+      "output:/Git lang=plaintext",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/workspacePre-mx00nr51/Script.kt lang=kotlin",
+      "output:/Kotlin lang=plaintext"
+    ],
+    "managed": [],
+    "roots": [
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/workspace-mx00mtvt",
+      "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/workspacePre-mx00nr51"
+    ]
+  },
+  "firstDiagnosticsMs": 252,
+  "diagnostics": {
+    "theia": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#46ed79a9-5468-4033-bb1b-4312e019e644",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 1
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#46ed79a9-5468-4033-bb1b-4312e019e644",
+        "msg": "Variable 'x' is never used",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#46ed79a9-5468-4033-bb1b-4312e019e644",
+        "msg": "Parameter 'row' is never used",
+        "line": 1
+      }
+    ],
+    "monaco": [
+      {
+        "owner": "_generated_diagnostic_collection_name_#46ed79a9-5468-4033-bb1b-4312e019e644",
+        "msg": "Unresolved reference: ScriptFlowVariables",
+        "line": 2
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#46ed79a9-5468-4033-bb1b-4312e019e644",
+        "msg": "Variable 'x' is never used",
+        "line": 3
+      },
+      {
+        "owner": "_generated_diagnostic_collection_name_#46ed79a9-5468-4033-bb1b-4312e019e644",
+        "msg": "Parameter 'row' is never used",
+        "line": 2
+      }
+    ]
+  },
+  "models": [
+    "ai-chat:/input.aichatviewlanguage lang=theia-ai-chat-view-language",
+    "user-storage:/user/keymaps.json lang=jsonc",
+    "output:/Git lang=plaintext",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/workspacePre-mx00nr51/Script.kt lang=kotlin",
+    "output:/Kotlin lang=plaintext"
+  ],
+  "managed": [],
+  "roots": [
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/ws",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/workspace-mx00mtvt",
+    "file:///home/maximus/Projects/Project-Continuum/.claude/.scratch-native-spike/tmpscripts/workspacePre-mx00nr51"
+  ],
+  "completion": {
+    "attempt": null,
+    "items": []
+  },
+  "hover": {
+    "attempt": 1,
+    "hover": [
+      "null"
+    ]
+  },
+  "javaAfter": [
+    "2424430:915MB"
+  ]
+}
