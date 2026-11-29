@@ -29,7 +29,7 @@ confirm your preferred shell at the start of a new factory run. Otherwise, bash 
 
 Before Phase 0, read `.claude/knowledge/README.md` (and the page for the touched area). After the run's last phase
 (and after small direct changes), update `.claude/knowledge/` — matching page, `graph.json`, `change-log.md` — with
-verified facts only, and apply the `## Knowledge updates` lists that expert and reporter agents (which cannot edit it) put in their artifacts; every other agent updates the graph itself. Record it with `.claude/factory/scripts/record-artifacts.sh` only when the user asks to commit.
+verified facts only, and apply the `## Knowledge updates` lists that expert and reporter agents (which cannot edit it) put in their artifacts; every other agent updates the graph itself. Commit the `.claude` repository only when the user asks.
 
 Agents (in `.claude/agents/`, launched with the Agent tool by `subagent_type`):
 `factory-product-manager`, `factory-planner`, `factory-backend-developer`, `factory-frontend-developer`,
@@ -89,10 +89,9 @@ The user does not read the artifacts while answering, so factory IDs mean nothin
 
 The artifact key is normally a task ticket from the primary touched repository branch, such as `CONTNM-180`.
 `/factory status` and `/factory resume` accept that task ID; a kebab-case slug is a fallback for branches without a
-ticket key. Artifacts live in `.claude/.factory/`, which is part of the `.claude` Git repository; a workspace-root
-`.factory` symlink preserves the short path. Initialize it with
-`.claude/factory/scripts/init-artifacts.sh`, and after meaningful phases record only the task directory with
-`.claude/factory/scripts/record-artifacts.sh`. Never stage product repositories.
+ticket key. Artifacts live in the workspace-root `.factory/` (the parent of `.claude/`), outside the `.claude` Git
+repository and not versioned. Initialize it with `.claude/factory/scripts/init-artifacts.sh`. Never stage product
+repositories.
 
 ## Phase 0 — Environment (always first)
 
@@ -102,7 +101,7 @@ ticket key. Artifacts live in `.claude/.factory/`, which is part of the `.claude
    - Record the chosen shell in `.factory/<task-id>/state.md` as `shell: <shell-name>`
    
 2. Run `.claude/factory/scripts/init-artifacts.sh`, then run `.claude/factory/scripts/doctor.sh --quiet` and read
-   `.claude/.factory/environment.md`.
+   `.factory/environment.md`.
 3. If any required repository is ABSENT, run `.claude/factory/scripts/bootstrap.sh`. It uses only repositories
    marked `yes` in `.claude/factory/repos.txt` by default; optional repositories are fetched only on demand. If
    bootstrap exits unsuccessfully, surface its repository-specific error and recovery guidance, stop Phase 0, and do
@@ -120,8 +119,7 @@ ticket key. Artifacts live in `.claude/.factory/`, which is part of the `.claude
 
 1. Determine the artifact key from the primary touched repository branch: extract a ticket key matching
    `[A-Za-z][A-Za-z0-9]+-[0-9]+` from names such as `CONTNM-180` or `factory/CONTNM-180`; otherwise derive a short
-   kebab-case slug. Create `.claude/.factory/<task-id>/state.md` (the workspace-root `.factory/<task-id>` symlink path
-   is equivalent), with the phase, task table, fix-round counters, and for every repo
+   kebab-case slug. Create `.factory/<task-id>/state.md` at the workspace root, with the phase, task table, fix-round counters, and for every repo
    you expect to touch: branch + `git status --short` count as the baseline). Record the task ID and all source
    branches in that state file.
 2. Launch `factory-product-manager` with the raw requirement.
@@ -176,8 +174,7 @@ contributor-visible effect, and say so.
 ## Phase 6 — Report
 
 Launch `factory-reporter`. Show the user: status, overview, AC results, open items and the "User actions before merge"
-list, with a link to `.factory/<task-id>/REPORT.md`. Update `state.md` to `DONE`, then record the final artifact
-changes in the `.claude` repository.
+list, with a link to `.factory/<task-id>/REPORT.md`. Update `state.md` to `DONE`.
 
 ## Rules
 

@@ -120,7 +120,7 @@ If a command fails with "command not found" or similar:
 1. Check that the tool is installed in a user PATH location (not just in a Docker or VM image)
 2. Verify the tool is activated in `~/.bashrc` or `~/.bash_profile` (e.g., nvm init, pyenv init)
 3. Try with explicit login mode: `bash -lc 'your_command'`
-4. Check the environment profile from `.claude/.factory/environment.md` to see what's available
+4. Check the environment profile from `.factory/environment.md` to see what's available
 
 ## Example Agent Prompt Section
 

@@ -21,6 +21,46 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
 - Loop visuals: members get a loop badge and the parent's colour; nested loops use distinct subtle colours per depth.
   The condition editor and `common/FlowVariables.ts` mirror do not yet know about `iteration` (open gap).
 
+## Theming (canvas-theia-theme; browser-verified 558/558 on a :3005 source build; the :3002 docker image is not rebuilt)
+- Docs navigation: `continuum-docs/docs/color-themes/` is the top-level Color Themes section for platform 0.0.23 next. It contains the overview (`index.md`), user guide (`workbench-themes.md`) and contributor guide (`workbench-theming.md`); Getting Started's Local Setup page links to the overview.
+- Accent as text (fix round): `primary.main`/`secondary.main` stay the Theia border/fill accents; `palette.primary.readable` / `secondary.readable` (custom palette key, `browser/theme/PaletteAugmentation.ts`; CSS `--mui-palette-*-readable`) are lighter/darker shades computed by pure `common/ReadableAccent.ts` (`readableAccentOn`, 4.5:1 on canvas, paper and 20% accent/status washes). MUI Button/IconButton/Tab/Checkbox/Radio/CircularProgress/Link/FormLabel use it via `ContinuumComponentOverrides.ts`; loop label/icon, node `#id` chip and settings buttons via CSS var. Light modes: pale panel-border grey is darkened to >=3:1; `text.secondary` is shaded to >=4.5:1. Dark border behaviour unchanged.
+
+- Bridge: `browser/theme/ContinuumThemeService.ts` → `common/TheiaPaletteMapping.ts` (pure: token chain per MUI role,
+  per-mode fallbacks, guards for text contrast ≥4.5, visible node border ≥1.5, distinct status colours) with
+  `common/ThemeColor.ts` (colour parsing/contrast) → `theme/MuiThemeFactory.ts` (fixed base `ContinuumComponentOverrides` +
+  mapped palette, never the previous theme) → zustand `store/MUIThemeStore.ts`. Specs in `src/common`.
+- Timing: `ColorRegistry.getCurrentColor` reads the **Monaco** standalone theme, which `MonacoTextmateService` switches in its
+  own `onDidColorThemeChange` listener, so a listener may run before it. The service therefore rebuilds in a microtask
+  (coalesced; also triggered by `ColorRegistry.onDidChange`) after the whole event dispatch.
+- Read from a running :3002 (Continuum Dark, old build): `--theia-*` vars hold registry **defaults** for tokens the theme does not
+  set (e.g. `button.secondaryBackground` `#3a3d41`, `editorWidget.border` `#454545`), `contrastBorder`/`testing.iconPassed` are
+  empty, `focusBorder` = `panel.border` = `#705697`, `editor.background` = `panel.background` = `#363c50`. So a theme's
+  primary and secondary can be one colour; loop depth tints skip repeats (`common/LoopPresentation.ts` `loopTintColor`,
+  `components/node/useLoopTint.ts`, `--loop-member-tint`).
+- CssVars: widgets call `experimental_extendTheme(toCssVarsThemeOptions(theme))` (palette under both `colorSchemes.light` and
+  `.dark`). Verified in node: passing the finished theme alone leaves the dark scheme at MUI defaults; `mui-mode` in
+  localStorage is `light` on the probed session. Widgets no longer assign `theme.palette.*`; `background.default` is
+  `editor.background` from the bridge. The unused `src/browser/theme.ts` was deleted.
+- Canvas CSS (`components/node/*.css`, `workflow-editor/WorkflowEditor.css`, identical copy in `workflow-viewer/`) reads
+  `--mui-palette-*` only (monospace font var `--theia-ui-monospace-font-family` stays). Status colours are MUI tokens in
+  `common/ExecutionStatusPresentation.ts`. No MiniMap/Background in either canvas; only `reactflow/dist/base.css` is imported.
+- Browser-verified (canvas-theia-theme round 1, :3005 source build): the mapped palette is live in editor and run viewer across the
+  six selectable themes (Continuum Light/Dark, Light/Dark/High Contrast/High Contrast Light (Theia)); OS `prefers-color-scheme` has
+  no effect (`data-mui-color-scheme` stays `light`, the palette sits in both schemes). Pitfalls found: the React Flow root element
+  is `.react-flow.workflow-editor` (one element), so the `.workflow-editor .react-flow { background-color }` rule never matches and
+  the visible canvas colour is the Theia dock-panel widget background (`editor.background`); MUI text-variant buttons/tabs use
+  `primary.main` (= `focusBorder`) as *text* colour, which is ~1.8:1 on Continuum Dark. The chosen Theia theme is persisted by the
+  workbench backend, so a fresh browser starts in the last theme used. No built-in theme has `editor.background` != `panel.background`;
+  in a test, redefine it in-page: `window.theia.container` -> `MonacoThemeRegistry.getThemeData/setTheme('continuum-dark', data)` then
+  `ThemeService.setCurrentTheme('dark')` and `('continuum-dark')` (see `continuum-system-tests/suites/ui/canvas-theia-theme.mjs`).
+  Viewer Cancel returned `406 Not Acceptable` through the :3013 proxy (api-server direct call answers 204); NOT investigated.
+- Fixed in round 3: `secondary.readable` is now also chosen against `common/LoopStackSurfaces.ts` `loopTextSurfaces` (loop boxes stacked over levels 0..`MAX_LOOP_NESTING_LEVEL`=3 at `LOOP_FILL_ALPHA` 0.16, plus the member badge over the member tint; constants in `common/LoopTint.ts`, which also holds `loopTintColor` and avoids pulling the condition builder into the palette mapper). Primary keeps the old surfaces. Side effect: HC/Continuum Dark readable becomes near-white. Previously: `secondary.readable` was chosen against single 20 % washes, but nested loops stack their 16 % tints over each other; measure legibility on the composited stack (verified against screenshot pixels: depth 2 label ≈3.6–3.96:1, light themes depth 1 ≈4.4:1). Loop header gear/collapse buttons keep MUI IconButton colours (the emotion class beats `.loop-settings-button`).
+- Open pitfalls (review): `BaseNode` passes the unclamped member `nestingDepth` to `useLoopTint` while `LoopNode` clamps to level 3, so member tint beyond depth 3 can differ from its loop box; `LOOP_MEMBER_FILL_AMOUNT` (0.1) / `LOOP_MEMBER_BADGE_AMOUNT` (0.18) in `common/LoopStackSurfaces.ts` mirror `BaseNode.css` without enforcement; status colours used as text are not contrast-guarded; spec fixtures lack Monaco default tokens, so Continuum Light's border is `#8b8b8b` in specs but ~`#5f6a79` in the browser.
+- Default themes: `continuum-light` / `continuum-dark` (`continuum-workbench/package.json`).
+- Pitfall: `yarn workspace @continuum/workflow-editor-extension test` runs every `.test-out/**/*.spec.js`, including stale
+  git-ignored output of deleted sources (e.g. `.test-out/common/script-editor/`, one failing). Compile to a fresh `--outDir`
+  inside the workspace (JSON fixtures and jsdom resolve relative to it) to judge the real specs.
+
 ## Conventions
 
 MUI v5 (`@mui/material`, icons; no `@mui/x-charts` installed). Settings dialog expand/collapse icon is reused for loop

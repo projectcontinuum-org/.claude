@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Checks what this machine can do for the Continuum software factory and writes the environment profile
-# .claude/.factory/environment.md. The workspace-root .factory symlink is kept for compatibility.
+# <workspace>/.factory/environment.md (the workspace-root artifact directory, outside the .claude repository).
 # Read-only: installs nothing, starts nothing. Safe to re-run at any time (bash 3.2 compatible).
 #
-#   .claude/factory/scripts/doctor.sh            # print + write .claude/.factory/environment.md
+#   .claude/factory/scripts/doctor.sh            # print + write <workspace>/.factory/environment.md
 #   .claude/factory/scripts/doctor.sh --quiet    # write only
 set -uo pipefail
 

@@ -54,9 +54,9 @@ start other agents: anything that needs the user goes back to the orchestrator i
 
 ## Artifact layout
 
-`.factory/` is stored at `.claude/.factory/` and is committed by the `.claude` Git repository. A workspace-root
-`.factory` symlink is created for compatibility. All hand-off documents for one feature live in
-`.claude/.factory/<task-id>/`; `environment.md` and `tools/` remain at its root. The preferred task ID is the ticket key from
+`.factory/` is a plain directory at the workspace root (next to `.claude/` and the `continuum-*` repos). It is
+outside the `.claude` Git repository and is not versioned, so run artifacts never show up as repository noise. All
+hand-off documents for one feature live in `.factory/<task-id>/`; `environment.md` and `tools/` remain at its root. The preferred task ID is the ticket key from
 the primary touched repository's branch, for example `CONTNM-180`. A short kebab-case feature slug is used only when
 no ticket key is present. Branch names may include a prefix such as `factory/CONTNM-180`; the directory uses the
 ticket key without the prefix.
@@ -64,10 +64,8 @@ ticket key without the prefix.
 When multiple repositories are touched, use the primary feature branch as the directory key and record every
 repository branch in `state.md`. Existing slug directories are legacy evidence and must not be silently renamed.
 
-The orchestrator initializes the artifact directory with `.claude/factory/scripts/init-artifacts.sh` and records
-artifact changes in the `.claude` repository with `.claude/factory/scripts/record-artifacts.sh <task-id> "<message>"`.
-Those commits are scoped to `.claude/.factory/<task-id>/`; product repositories are never staged or committed by
-these scripts.
+The orchestrator creates the artifact directory with `.claude/factory/scripts/init-artifacts.sh`. Artifacts are not
+committed anywhere; product repositories are never staged or committed by the factory.
 
 (`.factory/` also holds `environment.md` and `tools/`.)
 
