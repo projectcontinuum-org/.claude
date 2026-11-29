@@ -22,6 +22,7 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   The condition editor and `common/FlowVariables.ts` mirror do not yet know about `iteration` (open gap).
 
 ## Theming (canvas-theia-theme; browser-verified 558/558 on a :3005 source build; the :3002 docker image is not rebuilt)
+- Docs navigation: `continuum-docs/docs/color-themes/` is the top-level Color Themes section for platform 0.0.23 next. It contains the overview (`index.md`), user guide (`workbench-themes.md`) and contributor guide (`workbench-theming.md`); Getting Started's Local Setup page links to the overview.
 - Accent as text (fix round): `primary.main`/`secondary.main` stay the Theia border/fill accents; `palette.primary.readable` / `secondary.readable` (custom palette key, `browser/theme/PaletteAugmentation.ts`; CSS `--mui-palette-*-readable`) are lighter/darker shades computed by pure `common/ReadableAccent.ts` (`readableAccentOn`, 4.5:1 on canvas, paper and 20% accent/status washes). MUI Button/IconButton/Tab/Checkbox/Radio/CircularProgress/Link/FormLabel use it via `ContinuumComponentOverrides.ts`; loop label/icon, node `#id` chip and settings buttons via CSS var. Light modes: pale panel-border grey is darkened to >=3:1; `text.secondary` is shaded to >=4.5:1. Dark border behaviour unchanged.
 
 - Bridge: `browser/theme/ContinuumThemeService.ts` → `common/TheiaPaletteMapping.ts` (pure: token chain per MUI role,

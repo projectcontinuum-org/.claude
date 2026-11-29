@@ -35,8 +35,22 @@
     {
       "id": "docs-workbench-theming",
       "type": "file",
-      "label": "docs: Workbench Theming + Workbench Themes pages (next/0.0.23)",
-      "path": "continuum-docs/docs/architecture/workbench-theming.md",
+      "label": "docs: workbench theme user and contributor guides (next/0.0.23)",
+      "path": "continuum-docs/docs/color-themes/workbench-theming.md",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "docs-workbench-themes",
+      "type": "file",
+      "label": "docs: Workbench Themes user guide (next/0.0.23)",
+      "path": "continuum-docs/docs/color-themes/workbench-themes.md",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "docs-color-themes-overview",
+      "type": "file",
+      "label": "docs: Color Themes section overview (next/0.0.23)",
+      "path": "continuum-docs/docs/color-themes/index.md",
       "doc": "workbench.md"
     },
     {
@@ -502,6 +516,26 @@
       "from": "docs-workbench-theming",
       "to": "theia-palette-mapping",
       "type": "documents"
+    },
+    {
+      "from": "docs-workbench-themes",
+      "to": "theia-palette-mapping",
+      "type": "documents"
+    },
+    {
+      "from": "docs-color-themes-overview",
+      "to": "docs-workbench-themes",
+      "type": "links-to"
+    },
+    {
+      "from": "docs-color-themes-overview",
+      "to": "docs-workbench-theming",
+      "type": "links-to"
+    },
+    {
+      "from": "docs",
+      "to": "docs-color-themes-overview",
+      "type": "contains"
     },
     {
       "from": "docs",
