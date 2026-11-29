@@ -37,14 +37,18 @@ untracked files — read them in full). Read the surrounding code of every chang
 5. **Data**: Flyway/schema migrations backward compatible; Parquet/Avro schema compatibility; transactions; N+1 queries.
 6. **Node model** (feature repos): `@ContinuumNode`, ports never start with `$`, `.doc.md` present, properties schema
    valid and consistent with `execute()`.
-7. **Kotlin quality**: named arguments at call sites (tests too), descriptive names, idiomatic null-safety, no dead
-   code, follows the module's existing patterns.
+7. **Kotlin quality**: every argument at every call to a Kotlin-declared function or constructor must be named when
+   the declaration and call syntax permit it, including single-argument calls, constructors, data classes, lambda
+   arguments, and tests. Supported positional Kotlin calls violate the rule; prefer a named-capable call form where
+   available. Only Java-declared APIs and call forms that Kotlin cannot express with named arguments are exempt;
+   wrappers solely to enable names are not required. Also check descriptive names, idiomatic null-safety, no dead
+   code, and conformance to module patterns.
    **Modularity / SOLID** (CONVENTIONS.md house rule 12): single responsibility per class, interfaces and injection at
    seams, new behaviour in collaborators rather than in a growing existing class. A new or changed class doing several
    jobs, an existing large class absorbing a feature's logic, or new code past the size signals (~300-line class,
    ~40-line function, >5 dependencies) without a stated reason is a MAJOR finding; smaller design smells are MINOR.
 8. **Tests**: each behaviour has a unit test that would fail without the change; tenant isolation tested; no
-   assertion-free tests; tests use named arguments.
+   assertion-free tests; apply the mandatory named-argument rule to every test call wherever Kotlin permits it.
 9. **House rules**: release notes in the version being prepared (not a released one), README, AGENTS.md DOX pass.
    A factory ID (`BE-n`, `AC-n`, `D-n`, `PR-n`, ...) anywhere in code, comments, test names, docs or release notes is a
    MINOR finding per occurrence group (house rule 13): the comment must state the actual requirement instead.
@@ -74,3 +78,11 @@ path:line — …`). Counts of MINOR/NIT only.
 For anything that may need a user decision (a finding the user must weigh in on, a `SCOPE:` item, a choice you made
 that needs confirming), also give a **plain-language summary** with no factory IDs: what happens, where, why it
 matters and the options — the orchestrator uses it to ask the user.
+
+## Knowledge graph (keep it alive)
+
+Before reviewing, read `.claude/knowledge/README.md` and the page for your area. You cannot edit the graph, so end your
+artifact with a `## Knowledge updates` section listing every durable fact the graph lacks or has wrong (module, file,
+data flow, concept, convention, recipe, pitfall), each with the page it belongs on and the evidence (file path or
+command). Only verified facts; write `None` if there is nothing. The orchestrator applies them to `.claude/knowledge/`
+(pages, `graph.json`, `change-log.md`) because chat context is compressed and lost but the graph survives.

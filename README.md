@@ -11,6 +11,7 @@ repos. You approve the scope and the plan. Nothing is committed for you.
 - [Real-world examples](#real-world-examples)
 - [Ideas vs. requirements](#ideas-vs-requirements)
 - [After the run](#after-the-run)
+- [Knowledge graph](#knowledge-graph)
 - [Troubleshooting](#troubleshooting)
 - [Contents of this repo](#contents-of-this-repo)
 
@@ -23,13 +24,16 @@ Clone this repo as `.claude/` in the **workspace root**, the folder that holds a
 ```bash
 mkdir continuum && cd continuum
 git clone https://github.com/projectcontinuum-org/.claude.git .claude
-.claude/factory/scripts/bootstrap.sh     # clone the required continuum-* repos, git lfs pull, write .mcp.json
-.claude/factory/scripts/doctor.sh        # check the machine, write .factory/environment.md
 claude                                   # start Claude Code in the workspace root
 ```
 
-Then type `/factory setup` in Claude Code. It reruns the checks, lists anything missing and offers to set up
-what it safely can.
+Start with `/factory <requirement>`. During preparation, `/factory` checks the environment and automatically
+bootstraps absent required repositories listed as `yes` in `factory/repos.txt`, then refreshes the environment
+profile. Optional repositories are not cloned by default. You can run
+`.claude/factory/scripts/bootstrap.sh` yourself first if you prefer to prepare the repositories manually.
+
+Missing system tools are not installed by the factory; once repository preparation succeeds, they do not block
+requirements work. Any checks that depend on a missing tool are reported as `NOT VERIFIED` with the reason.
 
 - **Full from-scratch guide:** [factory/SETUP.md](factory/SETUP.md) covers system tools for macOS and Linux, build caches, the browser driver and how to run the stack.
 - **Restricted machine** (VPN, blocked npm registry): `cp .claude/factory/local-policy.example.md .claude/factory/local-policy.md` and keep the rules that apply. Every agent obeys that file.
@@ -75,7 +79,7 @@ what it safely can.
 | 3 | Backend Developer | `factory-backend-developer` | Implements `BE-n` in Kotlin/Spring Boot/Temporal with unit tests, OpenAPI spec, release notes, README and `AGENTS.md` updates; also does the backend fix rounds | code, `03-backend-dev.md` | Yes |
 | 3 | Frontend Developer | `factory-frontend-developer` | Implements `FE-n` in the Theia/React workbench (and other Continuum UIs) with specs and `data-testid`s; regenerates API clients from the committed spec | code, `04-frontend-dev.md` | Yes |
 | 4 | Backend System Tester | `factory-backend-system-tester` | Runs the changed services on a live stack and proves the `[system-api]` ACs with black-box k6 tests, incl. tenant isolation | k6 suites in `continuum-system-tests`, `05-backend-system-tests.md` | Tests only |
-| 4 | Frontend Tester | `factory-frontend-tester` | Drives the real workbench in Chromium (Puppeteer / Playwright over CDP) for the `[browser]` ACs, with screenshots | scenarios, `06-frontend-browser-tests.md`, `screenshots/` | Tests only |
+| 4 | Frontend Tester | `factory-frontend-tester` | Drives the real workbench in Chromium (Puppeteer / Playwright over CDP) for the `[browser]` ACs, with screenshots | scenarios, `06-frontend-browser-tests.md`, screenshots in git-ignored `.screenshots/` | Tests only |
 | 4 | Backend Expert | `factory-backend-expert` | Senior review: correctness, tenancy, API contract, Temporal determinism, dependencies, house rules; reproduces findings with probes | `07-backend-review.md` | No |
 | 4 | Frontend Expert | `factory-frontend-expert` | Senior review: workbench contracts, React/Theia patterns, accessibility, security, house rules | `08-frontend-review.md` | No |
 | 5 | Technical Writer | `factory-technical-writer` | Documents the verified feature on the `continuum-docs` site for the platform version it ships in (`docs/` = next; never snapshots a version) | pages in `continuum-docs`, `09-docs.md` | Docs only |
@@ -91,8 +95,8 @@ api-server MCP server).
 
 ### Artifacts
 
-Everything for one feature lives in `.factory/<feature-slug>/` in the workspace root. It sits outside this repo
-and every product repo, so you can read any step's output while the run is going.
+Everything for one feature lives in `.claude/.factory/<task-id>/`, committed alongside the factory skills. A
+workspace-root `.factory` symlink keeps the short paths used in reports and commands working.
 
 | File | Written by | Content |
 |------|------------|---------|
@@ -110,7 +114,8 @@ and every product repo, so you can read any step's output while the run is going
 From the house rules in [factory/CONVENTIONS.md](factory/CONVENTIONS.md):
 - Agents read each repo's `AGENTS.md` before editing it.
 - Release notes, README and the OpenAPI spec are updated in the same change as the code.
-- Kotlin uses named arguments, tests included.
+- Kotlin requires named arguments for every supplied argument wherever the declaration and call syntax permit them,
+  including single-argument calls and tests; positional calls are limited to unavoidable Java/language constraints.
 - Code is modular and follows SOLID: small single-purpose classes and components, new behaviour in new collaborators
   instead of growing big classes. Reviewers treat a monolithic class or component as a MAJOR finding.
 - Code comments and docs explain the actual requirement; factory task IDs (`BE-3`, `AC-7`, ...) stay in `.factory/`.
@@ -136,7 +141,7 @@ branch, or the coordinator copies the files).
 | Command | What it does |
 |---------|--------------|
 | `/factory <requirement>` | Full run, from requirement to report. |
-| `/factory setup` | Only checks and prepares this machine. Use it on a new machine or after installing tools. |
+| `/factory setup` | Checks and prepares this machine. Use it on a new machine or after installing tools. |
 | `/factory status <slug>` | Shows where a run stands: phase, task table, fix rounds. |
 | `/factory resume <slug>` | Continues a run after a break, a closed session or a question you left open. |
 
@@ -358,12 +363,19 @@ descriptions.
 
 ---
 
+## Knowledge graph
+
+`knowledge/` is a curated map of the Continuum workspace (repos, modules, data flow, loops and flow variables, workbench,
+dev-environment gotchas, feature history, plus a machine-readable `graph.json`). `CLAUDE.md` points every new chat
+at it, `factory/CONVENTIONS.md` makes every agent read it, and the factory updates it after each change. Start at
+[knowledge/README.md](knowledge/README.md).
+
 ## Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
 | `/factory` is not recognised | Start Claude Code from the workspace root (the folder containing `.claude/`), or reload the window. |
-| Many checks are `NOT VERIFIED` | Run `.claude/factory/scripts/doctor.sh` and read "Missing for a full pipeline"; follow [factory/SETUP.md](factory/SETUP.md). |
+| Many checks are `NOT VERIFIED` | Read `.claude/.factory/environment.md` and "Missing for a full pipeline"; install any needed tools yourself using [factory/SETUP.md](factory/SETUP.md). The factory does not install system tools, and dependent checks remain `NOT VERIFIED`. |
 | Browser tests are `BLOCKED` | Start the workbench with the changes (`yarn build && yarn start:workbench` in `continuum-workbench`) and say "workbench is running". |
 | System tests don't cover the new code | `make up` runs released images. Let the tester run the changed service with `bootRun` (SETUP.md §5). |
 | Asked to approve every agent launch | Approve once per run, or allow it in your Claude Code permission settings. |
@@ -380,6 +392,8 @@ descriptions.
 | `agents/factory-*.md` | the 10 factory roles (see [The ten roles](#the-ten-roles)) |
 | `agents/jsonforms-expert.md` | JSONForms schema/uischema specialist for `@ContinuumNode` dialogs |
 | `agents/workflow-builder.md` | builds `.cwf` workflows via the api-server MCP server |
+| `knowledge/` | curated Continuum knowledge graph (pages + `graph.json`), loaded via `CLAUDE.md` |
+| `CLAUDE.md` | session memory: points every new chat at `knowledge/` |
 | `factory/CONVENTIONS.md` | contract every factory agent reads first: artifacts, repo map, house rules |
 | `factory/SETUP.md` | environment setup from scratch |
 | `factory/repos.txt` | every Continuum repo, its URL and whether the factory needs it |

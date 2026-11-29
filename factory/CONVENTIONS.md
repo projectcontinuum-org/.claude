@@ -7,18 +7,29 @@ environment rules and the house rules; agent files only add their role-specific 
 in it; it is not itself a git repo. Every path below is relative to it — never assume an absolute path, user name or
 OS. The factory must run unchanged on any machine.
 
+## Knowledge graph (every agent, before exploring)
+
+Read `.claude/knowledge/README.md` and the page for your area (architecture, workflows-and-loops, workbench,
+dev-environment). It maps repos, modules, data flow and gotchas, so you need not rediscover them. If your change
+adds/renames a module, concept, flow or pitfall, update the matching page, `knowledge/graph.json` and
+`knowledge/change-log.md` (agents with write access to their own area; otherwise list the needed update in your
+artifact for the orchestrator).
+
 ## Environment first (every agent, every run)
 
 1. Read `.factory/environment.md` (written by `.claude/factory/scripts/doctor.sh`). If it is missing or older than
    this session's work, run `.claude/factory/scripts/doctor.sh --quiet` and read it.
 2. Its **Local policy** section is binding and overrides the defaults below (e.g. "workbench builds forbidden").
-3. If something you need is missing, follow `.claude/factory/SETUP.md`:
-   - a repo is ABSENT → `.claude/factory/scripts/bootstrap.sh <repo>`;
-   - a build cache / browser driver is missing and the network allows it (see the profile's Network section, and the
-     local policy does not forbid it) → run the matching SETUP.md step, then re-run the doctor;
-   - a **system tool** is missing (JDK, Node, Docker, k6, git-lfs) or a step needs sudo/credentials/GUI → do not
-     install it; report `ENV: <what> missing — SETUP.md §<n>` so the orchestrator asks the user.
-4. Never let a missing tool turn into a false PASS: the affected checks are `NOT VERIFIED: <reason>`.
+3. If any required repository is ABSENT, run `.claude/factory/scripts/bootstrap.sh`. Its default selection is only
+   repositories marked `yes` in `.claude/factory/repos.txt`; optional repositories stay on-demand. If bootstrap
+   fails, surface its error and recovery guidance and stop before requirements work; do not treat workspace
+   preparation as successful. After successful bootstrap, rerun the doctor and read the refreshed profile.
+4. If a build cache or browser driver is missing and the network allows it (see the profile's Network section, and
+   the local policy does not forbid it), run the matching SETUP.md step, then re-run the doctor. If a step needs
+   sudo, credentials, or a GUI, do not attempt it.
+5. If a **system tool** is missing (JDK, Node, Docker, k6, git-lfs), do not install it or ask whether to continue.
+   Record `ENV: <what> missing — SETUP.md §<n>` and proceed with the available environment. Every check dependent
+   on the missing tool must be reported `NOT VERIFIED: <reason>`.
 
 ## Pipeline
 
@@ -43,8 +54,22 @@ start other agents: anything that needs the user goes back to the orchestrator i
 
 ## Artifact layout
 
-All hand-off documents for one feature live in `.factory/<feature-slug>/` at the workspace root (`.factory/` also
-holds `environment.md` and `tools/`; it is local working state, not committed anywhere):
+`.factory/` is stored at `.claude/.factory/` and is committed by the `.claude` Git repository. A workspace-root
+`.factory` symlink is created for compatibility. All hand-off documents for one feature live in
+`.claude/.factory/<task-id>/`; `environment.md` and `tools/` remain at its root. The preferred task ID is the ticket key from
+the primary touched repository's branch, for example `CONTNM-180`. A short kebab-case feature slug is used only when
+no ticket key is present. Branch names may include a prefix such as `factory/CONTNM-180`; the directory uses the
+ticket key without the prefix.
+
+When multiple repositories are touched, use the primary feature branch as the directory key and record every
+repository branch in `state.md`. Existing slug directories are legacy evidence and must not be silently renamed.
+
+The orchestrator initializes the artifact directory with `.claude/factory/scripts/init-artifacts.sh` and records
+artifact changes in the `.claude` repository with `.claude/factory/scripts/record-artifacts.sh <task-id> "<message>"`.
+Those commits are scoped to `.claude/.factory/<task-id>/`; product repositories are never staged or committed by
+these scripts.
+
+(`.factory/` also holds `environment.md` and `tools/`.)
 
 | File | Owner | Content |
 |------|-------|---------|
@@ -54,7 +79,7 @@ holds `environment.md` and `tools/`; it is local working state, not committed an
 | `03-backend-dev.md` | backend-developer | per round: tasks done, files changed, unit tests, commands + results |
 | `04-frontend-dev.md` | frontend-developer | same, for frontend |
 | `05-backend-system-tests.md` | backend-system-tester | AC → test mapping, how the stack ran, results |
-| `06-frontend-browser-tests.md` | frontend-tester | AC → scenario mapping, results, `screenshots/` |
+| `06-frontend-browser-tests.md` | frontend-tester | AC → scenario mapping, results; screenshots go to the git-ignored `.claude/.screenshots/<task-id>/round-<n>/`, never into `.factory/` |
 | `07-backend-review.md` | backend-expert | findings by severity, verdict |
 | `08-frontend-review.md` | frontend-expert | findings by severity, verdict |
 | `09-docs.md` | technical-writer | target docs version, pages created/updated, docs build result |
@@ -64,6 +89,8 @@ Rules for artifacts:
 - Only write your own file(s). Append a new `## Round <n>` section on re-runs instead of rewriting history.
 - Refer to tasks and criteria by ID (`BE-2`, `FE-1`, `AC-4`). Refer to code as `repo/path/File.kt:line`.
 - Write facts you verified. Mark anything you could not verify as `NOT VERIFIED: <reason>` — never imply it passed.
+- The first `state.md` section records the task ID, source branch for every touched repository, and the baseline
+  `git status --short` count. Each later phase appends progress; do not rewrite prior evidence.
 
 ## Repo map
 
@@ -95,8 +122,12 @@ backend task that updates the committed spec.
 3. **README with every module change**: the module's own README, otherwise the repo root README.
 4. **OpenAPI with every API change** in `continuum-platform-core`: inventory, `docs/api/CONVENTIONS.md`, annotations,
    regenerated committed spec, `OpenApiSpecTest` — per "API Documentation Contract" in its `AGENTS.md`.
-5. **Kotlin reads descriptively**: named arguments at call sites (constructors, data classes, 2+ argument functions),
-   tests included; descriptive names and explanatory locals over dense one-liners.
+5. **Kotlin named arguments are mandatory**: name every supplied argument at every call to a Kotlin-declared
+   function or constructor whenever the declaration and call syntax permit it. This includes single-argument calls,
+   constructors, data classes, lambda arguments and tests. A supported positional Kotlin call violates this rule;
+   use a named-capable call form where available. Positional arguments are permitted only when calling a Java-declared
+   API or when Kotlin syntax/declarations do not support named arguments. Do not add wrappers solely to enable names.
+   Also use descriptive names and explanatory locals instead of dense one-liners.
 6. **Network-dependent builds follow the environment profile.** Run `yarn install`/`yarn build` in
    `continuum-workbench` only when `node_modules` is absent, the npm/yarn registry is reachable and the local policy
    does not forbid it. A `package.json` dependency change needs a matching `yarn.lock` (CI runs `--frozen-lockfile`):
