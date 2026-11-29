@@ -20,6 +20,7 @@ Shell: bash; source `~/.bashrc`/`~/.bash_profile` per the factory shell rules.
 - "Feature not working" after a backend change → the running docker container is probably the old published image
   (this happened with `iteration` in CEL). Rebuild + recreate, then confirm inside the container.
 - Worker image `continuum-feature-base:0.0.10` lacks newer node changes (e.g. Kotlin `flow`) until rebuilt.
+- `continuum-system-tests/suites/ui/canvas-theia-theme.mjs` supports `ONLY=deep` (four nested loops); like the other suites in this area it changes the persisted Theia theme (ends on Continuum Dark). Viewer Cancel through the :3013 proxy returns 406 (direct api-server call: 204; not investigated).
 - `pkill`/`killall` are blocked: use `pgrep` then `kill <pid>`.
 - Workbench `tsconfig.test.json` only compiles `src/common`; specs elsewhere are not run.
 - After editing `continuum-core/src/types`, run `npx tsc` in `continuum-core` so `dist/` types update.
