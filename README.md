@@ -95,8 +95,8 @@ api-server MCP server).
 
 ### Artifacts
 
-Everything for one feature lives in `.claude/.factory/<task-id>/`, committed alongside the factory skills. A
-workspace-root `.factory` symlink keeps the short paths used in reports and commands working.
+Everything for one feature lives in `.factory/<task-id>/` at the workspace root (the parent of `.claude/`). It is
+deliberately outside the `.claude` repository and not versioned, so run artifacts do not add noise to it.
 
 | File | Written by | Content |
 |------|------------|---------|
@@ -375,7 +375,7 @@ at it, `factory/CONVENTIONS.md` makes every agent read it, and the factory updat
 | Symptom | Fix |
 |---------|-----|
 | `/factory` is not recognised | Start Claude Code from the workspace root (the folder containing `.claude/`), or reload the window. |
-| Many checks are `NOT VERIFIED` | Read `.claude/.factory/environment.md` and "Missing for a full pipeline"; install any needed tools yourself using [factory/SETUP.md](factory/SETUP.md). The factory does not install system tools, and dependent checks remain `NOT VERIFIED`. |
+| Many checks are `NOT VERIFIED` | Read `.factory/environment.md` and "Missing for a full pipeline"; install any needed tools yourself using [factory/SETUP.md](factory/SETUP.md). The factory does not install system tools, and dependent checks remain `NOT VERIFIED`. |
 | Browser tests are `BLOCKED` | Start the workbench with the changes (`yarn build && yarn start:workbench` in `continuum-workbench`) and say "workbench is running". |
 | System tests don't cover the new code | `make up` runs released images. Let the tester run the changed service with `bootRun` (SETUP.md §5). |
 | Asked to approve every agent launch | Approve once per run, or allow it in your Claude Code permission settings. |

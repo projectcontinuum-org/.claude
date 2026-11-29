@@ -2,6 +2,10 @@
 
 Append an entry after each feature. One line of what + where.
 
+- Factory artifacts moved out of the `.claude` repo: `.factory/` is now a plain, unversioned directory at the workspace root (no symlink, `record-artifacts.sh` removed); `init-artifacts.sh`, `doctor.sh`, CONVENTIONS, SKILL and README updated.
+- ui-system-tests-review fix round: UI suites made strict and complete (see dev-environment.md): `loops` 48/48, `loops-dialog` 13 scenarios by default (113+ checks), `canvas-theia-theme` 562/566 with the viewer-Cancel 406 now a failing check (platform defect: client sends `Accept: application/problem+json`, api-server `produces=application/json`); stale checks fixed, ONLY strict, browser errors fail runs via an allow-list.
+- ui-system-tests-review (verification only): `make ui` run end to end = exit 2; loops 40 pass/2 fail, loops-dialog 56/1, canvas-theia-theme 558/558. Failures are stale tests, not product regressions (see dev-environment.md).
+
 ## CONTNM-180 (loops) — uncommitted at time of writing
 - Workflow viewer history gauge (`historyEventCount/Limit`, green/yellow/red at 50/80 %): workbench `HistoryGauge.tsx`.
 - Orchestrator publishes `historyEventCount` + `historyEventLimit` (51,200) in every `WorkflowUpdate`: `WorkflowStatusReporter`, `WorkflowUpdate.kt`.

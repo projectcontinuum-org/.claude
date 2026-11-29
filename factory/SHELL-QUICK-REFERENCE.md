@@ -107,7 +107,7 @@ run-with-env.sh 'npm install && npm test'
 | "command not found" | Use `bash -ic` or `run-with-env.sh` |
 | Tool in custom PATH not found | Use `bash -ic` (interactive sources PATH) |
 | Language manager (nvm, pyenv) not working | Use `bash -lc` (login mode) |
-| Still can't find tool | Check `.claude/.factory/environment.md` for available tools |
+| Still can't find tool | Check `.factory/environment.md` for available tools |
 | Need to use zsh/fish/ksh | Use `run-with-env.sh -s shell_name` |
 
 ---

@@ -236,6 +236,18 @@
       "path": "continuum-system-tests/suites/ui/canvas-theia-theme.mjs"
     },
     {
+      "id": "ui-suites-lib",
+      "type": "file",
+      "label": "suites/ui/lib.mjs (shared driver: launch, runScenarios, finishSuite, setTheme, openSideTab, widenLoop)",
+      "path": "continuum-system-tests/suites/ui/lib.mjs"
+    },
+    {
+      "id": "ui-suites-only",
+      "type": "file",
+      "label": "only.mjs + browser-errors.mjs (pure: strict ONLY selection, browser-error allow-list; unit-tested in test/ui.test.js)",
+      "path": "continuum-system-tests/suites/ui/only.mjs"
+    },
+    {
       "id": "readable-accent",
       "type": "file",
       "label": "ReadableAccent.ts",
@@ -445,6 +457,21 @@
       "from": "canvas-theia-theme-suite",
       "to": "continuum-theme-service",
       "type": "tests"
+    },
+    {
+      "from": "canvas-theia-theme-suite",
+      "to": "ui-suites-lib",
+      "type": "uses"
+    },
+    {
+      "from": "ui-suites-lib",
+      "to": "ui-suites-only",
+      "type": "uses"
+    },
+    {
+      "from": "ui-suites-lib",
+      "to": "system-tests",
+      "type": "part-of"
     },
     {
       "from": "theia-palette-mapping",

@@ -108,7 +108,7 @@ assert_worktree_is_preserved() {
   bash "$workspace/.claude/factory/scripts/doctor.sh" --quiet \
     > "$TEMP_ROOT/worktree-doctor.stdout" 2> "$TEMP_ROOT/worktree-doctor.stderr" ||
     fail "doctor should complete against an isolated workspace fixture"
-  assert_contains "$workspace/.claude/.factory/environment.md" \
+  assert_contains "$workspace/.factory/environment.md" \
     "| required-worktree | backend | present |"
 }
 
