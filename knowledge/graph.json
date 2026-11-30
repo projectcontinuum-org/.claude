@@ -96,6 +96,12 @@
       "path": "continuum-workbench/workflow-editor-extension"
     },
     {
+      "id": "editor-error-boundary",
+      "type": "module",
+      "label": "WorkflowEditorErrorBoundary",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/WorkflowEditorErrorBoundary.tsx"
+    },
+    {
       "id": "workbench-core-types",
       "type": "module",
       "label": "@continuum/core (continuum-core)",
@@ -278,6 +284,13 @@
       "type": "file",
       "label": "LoopTint.ts",
       "path": "continuum-workbench/workflow-editor-extension/src/common/LoopTint.ts"
+    },
+    {
+      "id": "workbench-pwa",
+      "type": "module",
+      "label": "workbench PWA (manifest, service worker, build-pwa.js)",
+      "path": "continuum-workbench/continuum-workbench/pwa",
+      "doc": "workbench.md"
     }
   ],
   "edges": [
@@ -541,6 +554,18 @@
       "from": "docs",
       "to": "docs-workbench-theming",
       "type": "contains"
+    },
+    {
+      "from": "workbench",
+      "to": "workbench-pwa",
+      "type": "contains",
+      "via": "yarn build:pwa after theia build"
+    },
+    {
+      "from": "editor-extension",
+      "to": "editor-error-boundary",
+      "type": "contains",
+      "via": "wraps WorkflowEditor in WorkflowEditorWidgetHOC"
     }
   ]
 }
