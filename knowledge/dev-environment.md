@@ -14,12 +14,15 @@ Shell: bash; source `~/.bashrc`/`~/.bash_profile` per the factory shell rules.
 
 ## Gotchas
 
-- **Screenshots/images are never versioned.** Agents write them to `.claude/.screenshots/<task-id>/round-<n>/`
-  (ignored by `.claude/.gitignore`; use `SHOT_DIR=<abs path>` for `continuum-system-tests/suites/ui`). Reports cite the path only.
+- **Screenshots/images are never versioned, and `.claude/` is stateless.** Agents write them to the workspace-root
+  `.factory/screenshots/<task-id>/round-<n>/` (use `SHOT_DIR=<abs path>` for `continuum-system-tests/suites/ui`).
+  Reports cite the path only. All run state (artifacts, environment profile, tools, screenshots) lives in `.factory/`.
 
 - "Feature not working" after a backend change → the running docker container is probably the old published image
   (this happened with `iteration` in CEL). Rebuild + recreate, then confirm inside the container.
-- Worker image `continuum-feature-base:0.0.10` lacks newer node changes (e.g. Kotlin `flow`) until rebuilt.
+- Worker image `continuum-feature-base:0.0.10` lacks newer node changes (e.g. Kotlin `flow`) until rebuilt. It also predates the node-registry TTL, so against platform 0.0.23 its nodes are registered but never listed in the palette/search (see `architecture.md`, Node registry).
+- Local images for the registry-TTL system run (verified 2026-12-01, JDK 21 via SDKMAN, all offline, ~1 min total): in `continuum-platform-core` `./gradlew --offline :continuum-avro-schemas:publishToMavenLocal :continuum-commons:publishToMavenLocal :continuum-worker-springboot-starter:publishToMavenLocal :continuum-gradle-plugin:publishToMavenLocal -x test`, then `:continuum-api-server:jibDockerBuild :continuum-orchestration-service:jibDockerBuild :continuum-message-bridge:jibDockerBuild -x test`; in `continuum-feature-base` `./gradlew --offline :worker:jibDockerBuild` (tags `projectcontinuum/continuum-feature-base:0.0.10`, overwriting the published tag, so `docker tag` a backup first; the image resolves the starter from `~/.m2`). Jib images have creation date 1970, compare image IDs instead. `bash -ic 'make up'` then reuses the existing `docker_*` volumes (kafka offsets, postgres rows survive; old rows with `expires_at IS NULL` stay hidden). Check the starter in an image with `docker cp <ctr>:/app/libs/continuum-worker-springboot-starter-0.0.23.jar` (no `unzip` in the image). Postgres is the `temporal-postgresql` container (`psql -U continuum_owner -d continuum`).
+- k6 facts (verified with k6 v2.4.0): process environment variables reach `__ENV` without `-e`; `handleSummary(data)` receives `data.setup_data` and `data.root_group.checks` (array of `{name, passes, fails}`); defining `handleSummary` replaces the default end-of-test summary. `node`/`k6` for scripts run through `bash -ic` (nvm); a plain `bash -c` has no `node`.
 - `continuum-system-tests/suites/ui/canvas-theia-theme.mjs` supports `ONLY=deep` (four nested loops); like the other suites in this area it changes the persisted Theia theme (ends on Continuum Dark). Viewer Cancel through the :3013 proxy returns 406: investigated, it is the platform, not the proxy (see the next bullet).
 - UI suites review (2026-11-29, ui-system-tests-review): `bash -ic 'make ui'` with `WORKBENCH_URL=http://127.0.0.1:3013 PASSTHROUGH=1 SHOT_DIR PUPPETEER_PATH` works (node only on the interactive PATH; env reaches the recipe) but takes ~26 min and exits 2 (3 stale checks: loops.mjs corner hit-area (zoom 1.157 after the first drop refits an empty canvas to 2.0 then 3 zoom-outs), loops.mjs CEL-only badge (Loop header hides condition chip + badge below ~700 css px width), loops-dialog collapsed-viewer `▸ expand` text (now an icon button)). `loops.mjs`/`loops-dialog.mjs` print no totals; `ONLY` is exact-match in loops-dialog (comma lists and unknown names run nothing and exit 0). Default run of loops-dialog skips design/dragout/mouse/payload/collapse/dbl/r5*. The compose nginx on :3002 routes `/credentials-manager` (what the product calls) but `proxy.mjs`/`lib.mjs` forward `/credentials-server`. Transient SCHEDULED in the viewer lasts ~45 ms (only the node downstream of the slow Create Table is observable); the theme suite's 25 ms polling recorder can miss it under load.
 - `pkill`/`killall` are blocked: use `pgrep` then `kill <pid>`.
@@ -28,3 +31,5 @@ Shell: bash; source `~/.bashrc`/`~/.bash_profile` per the factory shell rules.
 - After editing `continuum-core/src/types`, run `npx tsc` in `continuum-core` so `dist/` types update.
 - Do not commit product repos unless asked. Co-authored-by trailer rule applies when committing.
 - Be honest in reports: state what was not rebuilt/run in a browser.
+
+- `make registry-ttl` (not part of `make api`) takes ~2 min on a warm stack. The image rebuild recipe leaves local tags `...:0.0.23-prebuild-backup` and `continuum-feature-base:0.0.10-published`.

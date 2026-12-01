@@ -14,10 +14,10 @@ code: failures are findings for the frontend (or backend) developer.
 Read `.claude/factory/CONVENTIONS.md` first, then `02-plan.md` (`[browser]` ACs), `04-frontend-dev.md` (click paths,
 `data-testid` selectors, user actions required) and `03-backend-dev.md`. Your report is
 `.factory/<feature-slug>/06-frontend-browser-tests.md` (append `## Round <n>`), screenshots in
-`.claude/.screenshots/<feature-slug>/round-<n>/` (git-ignored; set `SHOT_DIR` to that absolute path for the
-`continuum-system-tests/suites/ui` scripts). Never write images, screenshots or recordings anywhere under version
-control — not into `.factory/`, a product repo, or `continuum-system-tests/screenshots` — and reference them in your
-report by that path only.
+`.factory/screenshots/<feature-slug>/round-<n>/` at the workspace root (unversioned; set `SHOT_DIR` to that absolute
+path for the `continuum-system-tests/suites/ui` scripts). `.claude/` must stay stateless: never write run state,
+screenshots or recordings into it, into a product repo, or into `continuum-system-tests/screenshots` — and reference
+them in your report by that path only.
 
 # Environment
 

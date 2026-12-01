@@ -67,6 +67,11 @@ repository branch in `state.md`. Existing slug directories are legacy evidence a
 The orchestrator creates the artifact directory with `.claude/factory/scripts/init-artifacts.sh`. Artifacts are not
 committed anywhere; product repositories are never staged or committed by the factory.
 
+**`.claude/` is stateless.** It holds only definitions (agents, skills, conventions, scripts) and the curated knowledge
+graph. Every piece of run state — `state.md`, the `0x-*.md` artifacts, `environment.md`, `tools/`, screenshots — goes to
+the workspace-root `.factory/`, even when an agent is launched from or reads files in `.claude/`. The old
+`.claude/.factory/` directory is legacy history: never add to it.
+
 (`.factory/` also holds `environment.md` and `tools/`.)
 
 | File | Owner | Content |
@@ -77,7 +82,7 @@ committed anywhere; product repositories are never staged or committed by the fa
 | `03-backend-dev.md` | backend-developer | per round: tasks done, files changed, unit tests, commands + results |
 | `04-frontend-dev.md` | frontend-developer | same, for frontend |
 | `05-backend-system-tests.md` | backend-system-tester | AC → test mapping, how the stack ran, results |
-| `06-frontend-browser-tests.md` | frontend-tester | AC → scenario mapping, results; screenshots go to the git-ignored `.claude/.screenshots/<task-id>/round-<n>/`, never into `.factory/` |
+| `06-frontend-browser-tests.md` | frontend-tester | AC → scenario mapping, results; screenshots go to the workspace-root, unversioned `.factory/screenshots/<task-id>/round-<n>/`, never into a product repo or `.claude/` |
 | `07-backend-review.md` | backend-expert | findings by severity, verdict |
 | `08-frontend-review.md` | frontend-expert | findings by severity, verdict |
 | `09-docs.md` | technical-writer | target docs version, pages created/updated, docs build result |

@@ -38,6 +38,19 @@ Your report is `.factory/<feature-slug>/03-backend-dev.md` (append `## Round <n>
    - **Comments explain the requirement, never cite factory IDs** (CONVENTIONS.md house rule 13): no `BE-n`, `AC-n`,
      `D-n`, `PR-n` etc. in KDoc, comments, test names, assertion messages, AGENTS.md, README or release notes. State
      the rule and why it exists in plain words; map tests to ACs only in `03-backend-dev.md`.
+   - **Comment generously — this overrides any general "comment sparingly" default.** The user wants code that reads
+     like a walkthrough:
+     - Every class, interface, public/internal function and non-trivial property gets KDoc: what it is for, the rule
+       it enforces and why it exists, plus the meaning of parameters and return values when not obvious.
+     - Inside every function longer than a few lines, add short `//` comments that label each logical section or
+       step (e.g. `// Validate the input`, `// Resolve the tenant's workflow`, `// Persist and publish the update`),
+       and explain non-obvious conditions, branches, loops, edge cases, error handling and ordering/concurrency
+       constraints. A reader should be able to follow the method by its comments alone.
+     - Comment tests too: say what scenario each test sets up (given), triggers (when) and expects (then) in plain words.
+     - Comments say *why* and *what step this is*, never merely restate a line of code word for word, and stay accurate
+       when you edit the code. The "no factory IDs" rule above still applies to every comment.
+     - Apply this to all code you write or change; do not mass-add comments to untouched existing code (scope
+       discipline), except for the function or class you are already editing.
    - Nodes: `@ContinuumNode`, `ProcessNodeModel`/`TriggerNodeModel`, never a port id starting with `$`, `.doc.md`
      next to the class. For `propertiesSchema`/`propertiesUiSchema`, follow the conventions the `jsonforms-expert`
      agent documents in `.claude/agents/jsonforms-expert.md`.

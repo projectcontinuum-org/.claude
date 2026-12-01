@@ -33,6 +33,13 @@
       "doc": "architecture.md"
     },
     {
+      "id": "docs-node-registration-operations",
+      "type": "file",
+      "label": "docs: Operating node registration (TTL, heartbeat, upgrade order, troubleshooting; next/0.0.23)",
+      "path": "continuum-docs/docs/deployment/node-registration-operations.md",
+      "doc": "architecture.md"
+    },
+    {
       "id": "docs-workbench-theming",
       "type": "file",
       "label": "docs: workbench theme user and contributor guides (next/0.0.23)",
@@ -291,6 +298,75 @@
       "label": "workbench PWA (manifest, service worker, build-pwa.js)",
       "path": "continuum-workbench/continuum-workbench/pwa",
       "doc": "workbench.md"
+    },
+    {
+      "id": "node-registry",
+      "type": "concept",
+      "label": "Node registry (node_tree_entries; expires_at hides a node from listing/search only)",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "registration-heartbeat",
+      "type": "module",
+      "label": "commons registration package (RegistrationTiming, RegistrationHeartbeat, DelayedTaskScheduler)",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/registration",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-tree-visibility",
+      "type": "module",
+      "label": "api-server NodeTreeVisibility (SQL rule: live node, category with live descendant)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/repository/jdbc/NodeTreeVisibility.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "worker-registration-heartbeat",
+      "type": "module",
+      "label": "worker starter registration package (FeatureRegistrationPublisher, NodeRegistrationSnapshots, RegistrationTimingProperties, FeatureRegistrationSender)",
+      "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/registration",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "builtin-registration-heartbeat",
+      "type": "module",
+      "label": "orchestration registration package (BuiltinNodeRegistrationPublisher, BuiltinNodeRegistrationHeartbeat, BuiltinRegistrationProperties)",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/registration",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "registration-expiry-policy",
+      "type": "module",
+      "label": "bridge registration package (RegistrationExpiryPolicy, RegistrationExpiryProperties, KafkaRecordTimestamp)",
+      "path": "continuum-platform-core/continuum-message-bridge/src/main/kotlin/org/projectcontinuum/core/bridge/registration",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "registry-ttl-suite",
+      "type": "file",
+      "label": "k6 suite node-registry-ttl.js (one PHASE per call: renewal, hidden, returned, legacy, legacy-ttl)",
+      "path": "continuum-system-tests/suites/api/node-registry-ttl.js",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "registry-ttl-script",
+      "type": "file",
+      "label": "scripts/registry-ttl.sh (make registry-ttl): short-heartbeat overlay, stop/start feature-base, probe registrations, restore trap",
+      "path": "continuum-system-tests/scripts/registry-ttl.sh",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "registry-ttl-helpers",
+      "type": "module",
+      "label": "system-test helpers lib/registry.js (pure: snapshot, pollUntil, observe, timing), registryprobe.js (pure: Avro schema + message), registryapi.js (k6 reads)",
+      "path": "continuum-system-tests/lib/registry.js",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "feature-registration-doc",
+      "type": "file",
+      "label": "docs/feature-registration-system.md (schema, heartbeat, expiry rules, upgrade order, troubleshooting)",
+      "path": "continuum-platform-core/docs/feature-registration-system.md",
+      "doc": "architecture.md"
     }
   ],
   "edges": [
@@ -531,6 +607,11 @@
       "type": "documents"
     },
     {
+      "from": "docs-node-registration-operations",
+      "to": "node-registry",
+      "type": "documents"
+    },
+    {
       "from": "docs-workbench-themes",
       "to": "theia-palette-mapping",
       "type": "documents"
@@ -566,6 +647,111 @@
       "to": "editor-error-boundary",
       "type": "contains",
       "via": "wraps WorkflowEditor in WorkflowEditorWidgetHOC"
+    },
+    {
+      "from": "worker-starter",
+      "to": "node-registry",
+      "type": "writes",
+      "via": "FeatureRegistrationPublisher -> Kafka continuum-core-event-FeatureRegistration (at start-up and every interval)"
+    },
+    {
+      "from": "orchestration",
+      "to": "node-registry",
+      "type": "writes",
+      "via": "BuiltinNodeRegistrationPublisher (Loop: start-up retries, then a heartbeat every interval)"
+    },
+    {
+      "from": "message-bridge",
+      "to": "node-registry",
+      "type": "writes",
+      "via": "FeatureRegistrationHandler -> NodeTreeSyncService upsert (node_id, parent_id)"
+    },
+    {
+      "from": "api-server",
+      "to": "node-registry",
+      "type": "reads",
+      "via": "NodeTreeEntryRepository (children/search filtered by NodeTreeVisibility; findByNodeId cached 30 s and findByNodeIdIn unfiltered)"
+    },
+    {
+      "from": "commons",
+      "to": "registration-heartbeat",
+      "type": "contains",
+      "via": "shared by the worker starter and the orchestration service"
+    },
+    {
+      "from": "api-server",
+      "to": "node-tree-visibility",
+      "type": "contains",
+      "via": "LIVE_NODE / HAS_LIVE_DESCENDANT / LISTED_ENTRY constants used in the @Query strings"
+    },
+    {
+      "from": "node-tree-visibility",
+      "to": "node-registry",
+      "type": "filters",
+      "via": "expires_at IS NOT NULL AND expires_at > now()"
+    },
+    {
+      "from": "worker-starter",
+      "to": "worker-registration-heartbeat",
+      "type": "contains",
+      "via": "announces all nodes every interval with ttlSeconds (default 60 s / 180 s)"
+    },
+    {
+      "from": "worker-registration-heartbeat",
+      "to": "registration-heartbeat",
+      "type": "uses",
+      "via": "RegistrationHeartbeat + ExecutorDelayedTaskScheduler bean featureRegistrationScheduler"
+    },
+    {
+      "from": "orchestration",
+      "to": "builtin-registration-heartbeat",
+      "type": "contains",
+      "via": "Loop re-announced every interval after the start-up retries"
+    },
+    {
+      "from": "builtin-registration-heartbeat",
+      "to": "registration-heartbeat",
+      "type": "uses",
+      "via": "RegistrationHeartbeat over the builtin-node-registration executor"
+    },
+    {
+      "from": "message-bridge",
+      "to": "registration-expiry-policy",
+      "type": "contains",
+      "via": "FeatureRegistrationHandler delegates to RegistrationExpiryPolicy"
+    },
+    {
+      "from": "registration-expiry-policy",
+      "to": "node-registry",
+      "type": "writes",
+      "via": "expires_at = min(record timestamp, now) + clamp(ttl); NULL when no ttl; skipped when already expired"
+    },
+    {
+      "from": "registry-ttl-suite",
+      "to": "node-registry",
+      "type": "tests",
+      "via": "children/search listing, exact-id lookups and the legacy (no ttl) rule through the api-server"
+    },
+    {
+      "from": "registry-ttl-script",
+      "to": "registry-ttl-suite",
+      "type": "runs",
+      "via": "one PHASE per k6 call; stops and starts continuum-feature-base between phases"
+    },
+    {
+      "from": "registry-ttl-suite",
+      "to": "registry-ttl-helpers",
+      "type": "uses"
+    },
+    {
+      "from": "registry-ttl-script",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "feature-registration-doc",
+      "to": "node-registry",
+      "type": "documents"
     }
   ]
 }

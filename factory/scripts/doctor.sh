@@ -9,7 +9,7 @@ set -uo pipefail
 
 FACTORY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKSPACE_ROOT="$(cd "$FACTORY_DIR/../.." && pwd)"
-OUT_DIR="$FACTORY_DIR/../.factory"
+OUT_DIR="$WORKSPACE_ROOT/.factory"
 OUT="$OUT_DIR/environment.md"
 POLICY="$FACTORY_DIR/local-policy.md"
 mkdir -p "$OUT_DIR"

@@ -39,3 +39,6 @@
 `ContinuumWorkflowLoopTest` (+ `LoopRunHarness`, `LoopFixtures`, fake node activity with `flowVariablesByInvocation`),
 `CelIterationVariableTest` (loop-condition), `KotlinScriptNodeModelTest`, shared case lists
 `loop-carry-cases.json` / `loop-condition-builder-cases.json` in the workbench `src/common`.
+
+## Factory conventions note
+- The backend-developer agent follows a "comment generously" rule (KDoc on every function/property, `//` step labels, given/when/then in tests, no factory IDs). A comments-only round can be verified by a comment-stripped diff against a snapshot.
