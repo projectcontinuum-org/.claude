@@ -16,6 +16,11 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   `WorkflowRunsService`.
 - `common/` — pure, unit-tested TS (node:test via `tsconfig.test.json`, which only includes `src/common`): loop topology,
   per-depth loop colours/presentation, carried variables, condition query/validation, `HistoryUsage`, `HttpReply`.
+  `NodeOutputAddress.ts` turns the execution's workflow id plus a stored `{remote}<folder>/<nodeId>/output.<port>.<ext>`
+  reference into the output endpoint's path params; it never reads the first (storage folder) segment, because runs
+  stored before platform 0.0.23 have a Temporal run id there. `browser/service/DataService.getNodeData(workflowId,
+  storedReference, page, limit)` uses it; the workflow id is a required prop threaded `WorkflowViewerWidget`
+  (`options.execution.workflowId`) → `WorkflowViewer` → `NodeOutputViewer` → `TableOutputView` (CONTNM-182).
   Put testable logic here, keep React files thin.
 - `generated/` — OpenAPI clients (never hand-edit).
 - Loop visuals: members get a loop badge and the parent's colour; nested loops use distinct subtle colours per depth.
@@ -61,6 +66,15 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
 - Pitfall: `yarn workspace @continuum/workflow-editor-extension test` runs every `.test-out/**/*.spec.js`, including stale
   git-ignored output of deleted sources (e.g. `.test-out/common/script-editor/`, one failing). Compile to a fresh `--outDir`
   inside the workspace (JSON fixtures and jsdom resolve relative to it) to judge the real specs.
+- Without workbench `node_modules` (VPN): a pure `src/common` module with no package imports can be compiled with a
+  borrowed TypeScript, e.g. `node continuum-jsonforms-playground/node_modules/typescript/bin/tsc` (5.9.3) with
+  `--typeRoots continuum-docs/node_modules/@types --types node --lib es2021,dom --module commonjs --strictNullChecks
+  --noImplicitAny --noUnusedLocals --outDir $(mktemp -d) <file>.ts <file>.spec.ts`, then `node --test <out>/*.spec.js`.
+  Add `--esModuleInterop` when a spec default-imports `node:assert/strict`. A browser file that imports the generated
+  client type-checks with an `axios` stub `.d.ts` passed via `--baseUrl` (only noise: `common.ts` TS2347 from the
+  untyped stub); React components cannot be checked this way. Verified 2026-12-01.
+  The whole `tsconfig.test.json` this way gives 10 errors / 6 failing specs (missing `@jsonforms/core`, `dompurify`,
+  jsdom; `Array.at` vs lib) that are environment noise, not regressions. Verified 2026-12-01.
 
 ## Conventions
 
@@ -74,3 +88,10 @@ Release notes: `continuum-workbench/release_notes/RELEASE_NOTES_v0.0.16.md` (kno
 - New worker: `skipWaiting` + `clients.claim`; `register-sw.js` reloads once on `controllerchange` only if the page started with a controller (matches Theia's `reloadOnReconnect`). Manifest link uses `crossorigin="use-credentials"` (auth proxies). Needs HTTPS or localhost.
 - Measured: first load registers + fills 92 files; reload served 95 JS/font/wasm files from the worker, 0 from network; `Page.getInstallabilityErrors` empty. `view container is disposed` page errors also occur on the unmodified :3002 image (not caused by this).
 - Specs: `yarn workspace @continuum/workbench test` (`pwa/*.spec.js`, plain node; the service worker is run in a `vm` with stubbed `caches`/`fetch`). Thin variant has no PWA step.
+
+- Node Outputs dialog (browser-verified, CONTNM-182 round 1 on a codespace build of branch CONTNM-182): `data-testid="node-output-table"` passed to MUI X `DataGrid` lands on the `.MuiDataGrid-root` div; `node-output-unavailable` is the `role="status"` box. The first read is `GET /api-server/api/v1/data/<workflowId>/nodes/<node>/outputs/<port>?page=0&pageSize=25`; the next-page button sends `page=1` on the same path; a scheduled id's `:` is sent as `%3A`. A 404 shows "Output not available" and logs only the 404 response itself (no uncaught error). The grid shows about 10 of the 25 rows at the default dialog size (virtualised). Double-clicking a viewer node opens the dialog only when the node has an entry in `nodeToOutputMap`. Suite: `continuum-system-tests/suites/ui/node-outputs.mjs`.
+
+## Generated API client drift (verified 2026-12-02, CONTNM-182)
+- Regenerate the clients after the **last** core spec change of a ticket: even description-only spec edits change the generated doc comments. `scripts/generate-api-clients.sh` runs without a workbench build when `OPENAPI_GENERATOR=$(command -v openapi-generator)` (Homebrew 7.27.0) is set; run it with `bash scripts/...` (it is not executable, and `bash -lc` trips over sdkman under macOS bash 3).
+- Offline drift check: generate into a temp dir with the script's flags (`-g typescript-axios`, `supportsES6=true,withSeparateModelsAndApi=true,apiPackage=api,modelPackage=models,useSingleRequestParameter=true`), then `diff -rq -x .openapi-generator` against `workflow-editor-extension/src/generated/<name>`.
+- The viewer's workflow id comes from two openers: `WorkflowEditorWidget` (after Run) and the run double-click in `WorkflowRunsWidget`; both set `execution.workflowId` and `execution.id` to the same value.

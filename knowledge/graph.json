@@ -367,6 +367,117 @@
       "label": "docs/feature-registration-system.md (schema, heartbeat, expiry rules, upgrade order, troubleshooting)",
       "path": "continuum-platform-core/docs/feature-registration-system.md",
       "doc": "architecture.md"
+    },
+    {
+      "id": "node-output-storage",
+      "type": "concept",
+      "label": "Node output storage (S3 key {remote}<workflowId>/<nodeId>/output.<port>.parquet)",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "workbench-node-output-address",
+      "type": "module",
+      "label": "continuum-workbench common/NodeOutputAddress.ts (nodeOutputAddress(workflowId, storedReference) -> {workflowId,nodeId,outputId}; ignores the reference's first segment)",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "node-run-storage-layout",
+      "type": "file",
+      "label": "NodeRunStorageLayout (pure storage paths by workflow id; node id must pass commons NodeIdRule ^[A-Za-z0-9_]{1,64}$ plus folder checks; workflow ids: no separators/dots/control chars; InvalidPathException counts as unsafe)",
+      "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/activity/NodeRunStorageLayout.kt"
+    },
+    {
+      "id": "node-output-id-rules",
+      "type": "file",
+      "label": "NodeOutputIdRules (read-side output address id allow-lists; workflow id allows :; node id deliberately wider than NodeIdRule so pre-rule outputs stay readable)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/repository/NodeOutputIdRules.kt"
+    },
+    {
+      "id": "workflow-run-statuses",
+      "type": "concept",
+      "label": "WorkflowRunStatuses (terminal set; first final status wins)",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/model/WorkflowRunStatuses.kt"
+    },
+    {
+      "id": "workbench-data-service",
+      "type": "file",
+      "label": "continuum-workbench browser/service/DataService.ts (getNodeData(workflowId, storedReference, page, limit) -> NodeDataResult; calls nodeOutputsApi.getNodeOutputPage)",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "scheduled-run-workflow-id",
+      "type": "concept",
+      "label": "Scheduled run workflow id <scheduleId>-<RFC 3339 time> (contains \":\")",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-outputs-ui-suite",
+      "type": "file",
+      "label": "suites/ui/node-outputs.mjs (CONTNM-182 browser: Node Outputs dialog read by workflow id; editor/tree/oldrun/scheduled)",
+      "path": "continuum-system-tests/suites/ui/node-outputs.mjs"
+    },
+    {
+      "id": "node-id-rule",
+      "type": "file",
+      "label": "NodeIdRule (the one node id rule ^[A-Za-z0-9_]{1,64}$; used by WorkflowValidator via NodeKeyFormatRule and by the worker's NodeRunStorageLayout)",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/validation/NodeIdRule.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "nul-request-body-advice",
+      "type": "file",
+      "label": "NulCharacterRequestBodyAdvice + JsonNulCharacterScanner (every api-server JSON @RequestBody: NUL in any string/key -> 400 'Invalid request body' with JSON pointer, before binding; prevents jsonb 22P05 500)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/controller/NulCharacterRequestBodyAdvice.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "credentials-server",
+      "type": "module",
+      "label": "continuum-credentials-server",
+      "path": "continuum-platform-core/continuum-credentials-server",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "credentials-nul-request-body-advice",
+      "type": "file",
+      "label": "credentials-server NulCharacterRequestBodyAdvice + JsonNulCharacterScanner (copy of the api-server's; NUL in any string/key of a credential or credential-type body -> 400 'Invalid request body' with pointer, before binding; value never echoed)",
+      "path": "continuum-platform-core/continuum-credentials-server/src/main/kotlin/org/projectcontinuum/core/credentials/controller/NulCharacterRequestBodyAdvice.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "system-test-loop-scenarios",
+      "type": "file",
+      "label": "lib/loopscenarios.js (multi-iteration loop workflows for suites/api/loops.js)",
+      "path": "continuum-system-tests/lib/loopscenarios.js",
+      "doc": "workflows-and-loops.md"
+    },
+    {
+      "id": "json-body-charsets",
+      "type": "file",
+      "label": "JsonBodyCharsets (api-server, copied in credentials-server): read a JSON body exactly as Spring's Jackson converter does - raw bytes for no charset or UTF-8/16/32/US-ASCII, strict decode for any other declared charset; detects unknown charset names (Spring 415 -> 400)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/util/JsonBodyCharsets.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "system-test-raw-body-helpers",
+      "type": "file",
+      "label": "system-test raw-body helpers: tenant().postRaw (k6, sends bytes with a chosen Content-Type) and util.latin1Bytes (pure, JSON as ISO-8859-1 bytes) for charset/NUL checks",
+      "path": "continuum-system-tests/lib/tenant.js",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "docs-api-request-rules",
+      "type": "file",
+      "label": "docs: Ids & request rules (workflow id, node id rule, NUL/charset 400s; next/0.0.23)",
+      "path": "continuum-docs/docs/architecture/api-request-rules.md",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "docs-data-format",
+      "type": "file",
+      "label": "docs: Data Format (Parquet; output storage by workflow id; output read endpoint; next/0.0.23)",
+      "path": "continuum-docs/docs/architecture/data-format.md",
+      "doc": "architecture.md"
     }
   ],
   "edges": [
@@ -752,6 +863,225 @@
       "from": "feature-registration-doc",
       "to": "node-registry",
       "type": "documents"
+    },
+    {
+      "from": "worker-starter",
+      "to": "node-output-storage",
+      "type": "writes",
+      "via": "NodeRunStorageLayout via ContinuumNodeActivity.prepareNodeOutputs (keyed by workflow id)"
+    },
+    {
+      "from": "api-server",
+      "to": "node-output-storage",
+      "type": "reads",
+      "via": "NodeOutputController GET /api/v1/data/{workflowId}/... (ownership via existsByWorkflowIdAndOwnedBy)"
+    },
+    {
+      "from": "workbench",
+      "to": "workbench-node-output-address",
+      "type": "contains",
+      "via": "workflow-editor-extension/src/common"
+    },
+    {
+      "from": "workbench-node-output-address",
+      "to": "node-output-storage",
+      "type": "parses",
+      "via": "{remote}<folder>/<nodeId>/output.<port>.<ext>"
+    },
+    {
+      "from": "worker-starter",
+      "to": "node-run-storage-layout",
+      "type": "contains"
+    },
+    {
+      "from": "node-run-storage-layout",
+      "to": "node-output-storage",
+      "type": "defines",
+      "via": "S3 key, {remote} reference, scratch folder"
+    },
+    {
+      "from": "api-server",
+      "to": "node-output-id-rules",
+      "type": "contains"
+    },
+    {
+      "from": "commons",
+      "to": "workflow-run-statuses",
+      "type": "contains"
+    },
+    {
+      "from": "message-bridge",
+      "to": "workflow-run-statuses",
+      "type": "uses",
+      "via": "WorkflowRunRepository.upsert guard"
+    },
+    {
+      "from": "api-server",
+      "to": "workflow-run-statuses",
+      "type": "uses",
+      "via": "WorkflowRunRepository.markTerminated"
+    },
+    {
+      "from": "workbench",
+      "to": "workbench-data-service",
+      "type": "contains",
+      "via": "workflow-editor-extension/src/browser/service"
+    },
+    {
+      "from": "workbench-data-service",
+      "to": "workbench-node-output-address",
+      "type": "uses",
+      "via": "workflow id passed WorkflowViewerWidget -> WorkflowViewer -> NodeOutputViewer -> TableOutputView"
+    },
+    {
+      "from": "workbench-data-service",
+      "to": "api-server",
+      "type": "calls",
+      "via": "GET /api/v1/data/{workflowId}/nodes/{nodeId}/outputs/{outputId}"
+    },
+    {
+      "from": "scheduled-run-workflow-id",
+      "to": "node-output-storage",
+      "type": "keys",
+      "via": "first path segment of {remote}<workflowId>/..."
+    },
+    {
+      "from": "system-tests",
+      "to": "node-output-storage",
+      "type": "verifies",
+      "via": "suites/api/data.js, schedules.js, loops.js, tenancy/isolation.js"
+    },
+    {
+      "from": "node-outputs-ui-suite",
+      "to": "ui-suites-lib",
+      "type": "uses"
+    },
+    {
+      "from": "node-outputs-ui-suite",
+      "to": "workbench-data-service",
+      "type": "tests"
+    },
+    {
+      "from": "node-outputs-ui-suite",
+      "to": "node-output-storage",
+      "type": "simulates-pre-upgrade"
+    },
+    {
+      "from": "commons",
+      "to": "node-id-rule",
+      "type": "contains"
+    },
+    {
+      "from": "node-run-storage-layout",
+      "to": "node-id-rule",
+      "type": "uses"
+    },
+    {
+      "from": "api-server",
+      "to": "node-id-rule",
+      "type": "uses",
+      "via": "WorkflowValidator (start, validate, schedule create, MCP) -> 400"
+    },
+    {
+      "from": "api-server",
+      "to": "nul-request-body-advice",
+      "type": "contains"
+    },
+    {
+      "from": "platform-core",
+      "to": "credentials-server",
+      "type": "contains"
+    },
+    {
+      "from": "credentials-server",
+      "to": "credentials-nul-request-body-advice",
+      "type": "contains"
+    },
+    {
+      "from": "credentials-nul-request-body-advice",
+      "to": "nul-request-body-advice",
+      "type": "duplicates",
+      "via": "same scanner kept as a copy; candidate to move into continuum-commons"
+    },
+    {
+      "from": "system-test-loop-scenarios",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "system-test-loop-scenarios",
+      "to": "kotlin-script-node",
+      "type": "uses",
+      "via": "flow.set(\"sharedName\") in the carried-override and name-clash scenarios"
+    },
+    {
+      "from": "system-tests",
+      "to": "node-id-rule",
+      "type": "verifies",
+      "via": "suites/api/data.js (400 at start/schedule, valid:false on validate)"
+    },
+    {
+      "from": "nul-request-body-advice",
+      "to": "json-body-charsets",
+      "type": "uses",
+      "via": "picks raw-bytes or decoded-text scan; undecodable body -> UndecodableRequestBodyException 400"
+    },
+    {
+      "from": "credentials-nul-request-body-advice",
+      "to": "json-body-charsets",
+      "type": "uses",
+      "via": "credentials copy of the same helper"
+    },
+    {
+      "from": "system-test-raw-body-helpers",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "system-test-raw-body-helpers",
+      "to": "json-body-charsets",
+      "type": "tests",
+      "via": "suites/api/data.js, suites/api/credentials.js"
+    },
+    {
+      "from": "docs-api-request-rules",
+      "to": "node-id-rule",
+      "type": "documents"
+    },
+    {
+      "from": "docs-api-request-rules",
+      "to": "nul-request-body-advice",
+      "type": "documents"
+    },
+    {
+      "from": "docs-api-request-rules",
+      "to": "credentials-nul-request-body-advice",
+      "type": "documents"
+    },
+    {
+      "from": "docs-data-format",
+      "to": "node-output-storage",
+      "type": "documents"
+    },
+    {
+      "from": "docs-data-format",
+      "to": "node-run-storage-layout",
+      "type": "documents"
+    },
+    {
+      "from": "docs-data-format",
+      "to": "node-output-id-rules",
+      "type": "documents"
+    },
+    {
+      "from": "docs-api-request-rules",
+      "to": "docs",
+      "type": "part-of"
+    },
+    {
+      "from": "docs-data-format",
+      "to": "docs",
+      "type": "part-of"
     }
   ]
 }
