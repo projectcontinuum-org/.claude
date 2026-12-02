@@ -15,6 +15,103 @@ and required flags: `../factory/repos.txt`. Stack table and house rules: `../fac
 | `continuum-charts`, `continuum-local-setup` | Helm / compose deploy. |
 | `continuum-knowledge-graph`, `graphify-out` | Older auto-generated graph (graphify). Not curated; this folder supersedes it for orientation. |
 
+## Deploy facts (continuum-charts / local-setup; verified 2026-12-01, minikube-quickstart-chart requirements)
+
+- Charts: `continuum-infra` 0.1.5 (own templates for Postgres/Kafka KRaft/Schema Registry/Kafka UI/Mosquitto/MinIO + subcharts
+  temporal 1.0.0, bitnami cassandra/elasticsearch behind `condition`) and `continuum-platform` 0.2.8 (appVersion 0.0.23;
+  api-server, orchestration, message-bridge, credentials-server, cluster-manager). No `AGENTS.md`/`release_notes` in the repo;
+  rules are in its `CONTRIBUTING.md`. `values-dev.yaml` is in `.helmignore` (not in packaged charts). The platform chart's
+  small profile file is `values-minikube.yaml` (README wrongly says `values-dev.yaml`, has stale workbench 0.0.12 +
+  `imagePullPolicy: Always`).
+- Image tag in the platform chart = `image.tag | global.continuumPlatformVersion | appVersion`, and `values.yaml` sets
+  `global.continuumPlatformVersion: "0.0.20"`, so a default install runs 0.0.20 images, not 0.0.23.
+- The platform chart has NO workbench, ingress or gateway (all ClusterIP). Workbenches are made per user by the cluster-manager
+  API; its `ingress.ftl` is an empty `spec: {}` that only overlays fill.
+- The workbench page calls same-origin `/api-server`, `/credentials-manager` and WebSocket `/mqtt` when served at `/`
+  (`ApiConfig.ts`); Theia does not proxy them. Reference gateway: `continuum-system-tests/docker/nginx/default.conf`
+  (strip prefixes; mosquitto WS listener 1884; 1 h read timeout). A plain port-forward of one Service cannot work.
+- Hard-coded names: infra `temporal-search-init/job.yaml` uses `continuum-infra-temporal-frontend:7233`; feature chart defaults
+  to `continuum-platform-api-server` and secret `continuum-platform-minio-secret`; workbench `entrypoint.sh` MCP default
+  `http://continuum-platform-api-server:8080/mcp`. Release names/`fullnameOverride` must keep these. The search-attribute Job
+  is a `post-install,post-upgrade` hook (runs after resources are Ready when `--wait` is used); the Temporal subchart's
+  namespace/schema Job is NOT a hook (`schema.useHelmHooks: false`).
+- Published artifacts (Docker Hub / gh-pages, checked 2026-12-01): platform images 0.0.23 exist; workbench 0.0.16/0.0.15;
+  `continuum-feature-base` newest 0.0.9 (contains starter 0.0.21, verified by `docker cp /app/libs`), cheminformatics 0.0.7;
+  platform 0.0.23 rejects workers older than 0.0.23, so no published worker matches 0.0.23. Helm repo index has infra 0.1.0-0.1.5,
+  platform 0.2.4-0.2.7; feature charts are NOT published as a Helm repo (index 404).
+- Bitnami chart index is now `repo.broadcom.com/bitnami-files`, chart URLs `oci://registry-1.docker.io/bitnamicharts/...`
+  (cassandra 12.3.11, elasticsearch 22.1.6 still present); `helm dependency build` of infra pulls them although disabled.
+- compose (`continuum-local-setup`): api/orch/bridge 0.0.20, workbench 0.0.13, feature-base 0.0.8, cheminformatics 0.0.6;
+  its README says 8 GB RAM / 5 GB disk. The api-server defaults `x-continuum-user-id` to `anonymous`.
+- This workstation had no `minikube`/`helm`/`kubectl` (only Docker); the Docker driver's node has its own image store, so
+  host images need `minikube image load` or a fresh pull. Download hosts (get.helm.sh, dl.k8s.io, storage.googleapis.com/minikube)
+  were reachable.
+- BUILT and verified in minikube (minikube-quickstart-chart; plan in `.factory/minikube-quickstart-chart/02-plan.md`): umbrella chart
+  `charts/continuum-quickstart` 0.1.0 with `file://` dependencies on infra 0.1.5 + platform 0.2.8 (infra's own deps must be
+  `helm dependency build`-ed first), `fullnameOverride`s (`continuum-infra`, `continuum-platform`, `continuum-infra-temporal`)
+  so hard-coded names hold, own nginx gateway (`continuum-gateway`, port-forward to `localhost:3002`), static workbench + PVC,
+  switchable base worker, pinned platform 0.0.21 / worker 0.0.9 / workbench 0.0.15. Open until a live minikube run:
+  hook-vs-`--wait` for the search-attribute Job, memory limits, workbench 0.0.15 vs platform 0.0.21. Implemented by the
+  backend developer (no deploy agent exists); tools go to `.factory/tools/bin`, homes redirected under `.factory/tools/`.
+- BUILT (round 1, render-verified only, not yet run in a cluster): chart skeleton, `_names.tpl`/`_labels.tpl`, gateway, workbench
+  (+samples init container), worker; `helm lint` + `helm template` pass. Verified facts: `source .factory/tools/env.sh` after
+  downloading helm v3.16.0 / kubectl v1.37.3 / minikube v1.39.0; `helm repo add temporal …` and `bitnami …` must precede
+  `helm dependency build charts/continuum-infra` (Bitnami OCI pulls resolve); `helm package` of the umbrella stores
+  `file://` subcharts as directories (`charts/continuum-infra/charts/temporal/…`), not nested `.tgz`; nginx gateway needs
+  `absolute_redirect off` (otherwise redirects point at container port 8080) and was syntax-checked with `docker run … nginx -t`.
+- BUILT (round 2, render/shell-verified only): `templates/NOTES.txt` + `tests/test-gateway.yaml` (busybox `wget` against gateway routes);
+  `scripts/test-quickstart-render.sh` (+ `scripts/lib/{test-harness,render-helpers}.sh`), `scripts/quickstart.sh` (+
+  `scripts/lib/quickstart-preflight.sh`, stub test `scripts/test-quickstart-script.sh`), `scripts/verify-quickstart-package.sh`,
+  both workflows wired. Verified pitfalls: helm 3.16.0 `install --dry-run[=client]` still needs a reachable cluster and
+  `helm template` never prints NOTES — the render test renders NOTES through a throw-away chart copy that wraps the text in a
+  ConfigMap; `shellcheck`/`yamllint` are installed with `pip install --target .factory/tools/pylib` (`pylib/bin/shellcheck`).
+- LIVE (round 3, verified in minikube v1.39 / Kubernetes 1.37, Docker driver, profile `continuum-qs`; whole stack installs and runs):
+  clean install with images cached takes ~2 min (cold: ~11 min on a fast line, ~5 GB download / 10 GB in the node's containerd
+  store, 13 GB host disk); peak node memory 4.4-4.9 GiB (pods ~2.9 GiB working set; works under a 6 GiB container cap via
+  `docker update --memory 6g --memory-swap 6g <node>`, which is what `minikube --memory` does); `minikube stop/start` recovers all
+  pods in ~2.5 min. Verified fixes: (1) the infra chart's search-attribute Job is a post-install hook that is also the only thing
+  creating Temporal's `default` namespace, and orchestration-service/worker crash-loop without it while `--wait` waits for them ->
+  real deadlock; fix needs no infra change: `continuum-infra.temporal.server.config.namespaces.create: true` (the Temporal schema
+  Job creates it). (2) The worker needs `CONTINUUM_CREDENTIALS_SERVER_BASE_URL` (default `http://localhost:8083`) and registers its
+  nodes with the api-server once at start-up over Kafka+schema registry, so it must wait for the schema registry too (else the node
+  palette stays empty until the worker is restarted). (3) The sample `RESTNode`/`SensorDataPipeline` workflows need a stored
+  credential named `credential` and internet; `AnomalyDetector` runs out of the box. Gateway: `/mqtt` WebSocket 101 through nginx,
+  Theia socket.io handshake 101 with `Host: $http_host`, `/credentials-manager` -> `/credentials-manager/ui/` 301. Workbench 0.0.15 +
+  platform 0.0.21 + worker 0.0.9 work together (no fallback needed); Theia shows a one-off "trust the authors" dialog. All 8 PVCs
+  carry `app.kubernetes.io/instance=<release>`, so `kubectl delete pvc -l ...` works; `helm uninstall` leaves hook/test pods until
+  the namespace is deleted. Host-specific pitfalls on Ubuntu 26.04 / kernel 7.0: the host AppArmor profile
+  `/etc/apparmor.d/mosquitto` attaches by exe path to `/usr/sbin/mosquitto` in the nested container (fopen EACCES, `libressl.cnf
+  Permission denied`; fix = unload the profile with sudo, or run the binary from another path), and
+  `confluentinc/cp-schema-registry:7.2.2` (JDK 11) dies with "Exception thrown by the agent : NullPointerException" (workaround
+  `JAVA_TOOL_OPTIONS=-XX:-UseContainerSupport`; it then got OOMKilled once against its 512 Mi limit). Helm 3.16's 3-way merge keeps
+  live `kubectl patch`es across `helm upgrade`.
+- FIX ROUND 1 (verified live, profile `continuum-qs`): the gateway nginx now runs from a template (`/etc/nginx/templates/default.conf.template`,
+  env `NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1` makes the nginx-unprivileged entrypoint put the cluster DNS into `${NGINX_LOCAL_RESOLVERS}`),
+  uses `resolver` + `set $upstream "<svc>.<ns>.svc.cluster.local:<port>"` + `proxy_pass http://$upstream` (nginx's resolver ignores
+  search domains; a variable proxy_pass needs an explicit `rewrite ^/prefix/(.*)$ /$1 break;`), so it starts and returns 502 while a
+  backend name is unresolved (proved with a bogus upstream). A `map $http_host` guard answers 421 for any Host except localhost /
+  127.0.0.1 / [::1] / exactly `continuum-gateway`, `.<ns>`, `.<ns>.svc`, `.<ns>.svc.<clusterDomain>` (never `continuum-gateway.<anything>`: that was a DNS-rebinding bypass, fixed and tested by matching the rendered regex with `grep -Ei`) (+ `gateway.extraAllowedHosts`); `/healthz` is unguarded because kubelet probes by pod IP.
+  cp-schema-registry's image default heap is `-Xmx512M` (`SCHEMA_REGISTRY_HEAP_OPTS`), so the 256 Mi override was OOMKilled; quick start
+  now keeps 512 Mi; the workaround for the JDK-11 agent NPE on kernel 7.x is `JAVA_TOOL_OPTIONS=-XX:-UseContainerSupport
+  SCHEMA_REGISTRY_HEAP_OPTS=-Xmx256M` (working set 255 Mi, no OOM). `helm` stopped with SIGTERM during `--wait` leaves the release
+  `failed` (a re-run of `helm upgrade --install` proceeds); `helm uninstall` deletes plain-template PVCs (workbench home!) but not
+  StatefulSet PVCs (proven by a real uninstall in the destructive pass: 5 PVCs deleted, 3 DB PVCs stay). `quickstart.sh` runs helm in the background and
+  `lib/quickstart-watch.sh` stops it with a hint when mosquitto/schema-registry has >= 5 restarts and is not ready on 3 looks;
+  `/sys/kernel/security/apparmor/profiles` is root-only, so the preflight can only warn when `/etc/apparmor.d/mosquitto` exists.
+  `kubectl cp <workbench pod>:/home/continuum/workspace ./backup -c workbench` works (the image has tar).
+- LIVE-2 round 2 (destructive pass, verified 2026-12-01 on a fresh profile): clean `PROFILE=continuum-qs scripts/quickstart.sh`
+  with no terminal stopped itself after ~5 min on mosquitto (AppArmor hint, exit 1, release `failed`); after non-sudo patches
+  (mosquitto emptyDir-binary JSON patch + schema-registry `set env`) a re-run finished in 1 min (exit 0). The workarounds survive
+  `helm upgrade` and `minikube stop/start`, not `helm uninstall`. Resource names are fixed `continuum-*` whatever the release name
+  (so `RELEASE=demo NAMESPACE=demo-ns` works, two releases in one namespace would not). `helm uninstall` deletes 5 PVCs (workbench,
+  worker cache, api-server cache, mosquitto data/log) and leaves the 3 StatefulSet PVCs (kafka/minio/postgres) plus the finished
+  `search-init` Job and `test-cluster-health` pod; `kubectl delete pvc -l app.kubernetes.io/instance=<rel>` removes the rest. After a
+  `minikube stop/start` minikube's storage-provisioner has a new identity and **ignores deletion of PVs created before the restart**
+  (PVs stay `Released`, hostpath dirs stay on the node until `minikube delete`); PVs created after the restart are deleted normally.
+  Node memory (`docker stats`, 6 GiB cap): peak 4.17 GiB during install, 4.60 GiB while running workflows in the UI. kubectl (even with
+  `KUBECONFIG` set) writes `~/.kube/cache` — set `KUBECACHEDIR` in the factory tools env to avoid a system-wide residue.
+  Browser/`helm test`/k6 smoke, node-explorer, workflow all pass on the fresh install; old run output (MinIO) still opens after stop/start.
+
 ## continuum-platform-core modules
 
 | Module | Purpose |

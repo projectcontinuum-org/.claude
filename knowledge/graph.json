@@ -369,6 +369,7 @@
       "doc": "architecture.md"
     },
     {
+<<<<<<< Updated upstream
       "id": "node-output-storage",
       "type": "concept",
       "label": "Node output storage (S3 key {remote}<workflowId>/<nodeId>/output.<port>.parquet)",
@@ -477,6 +478,47 @@
       "type": "file",
       "label": "docs: Data Format (Parquet; output storage by workflow id; output read endpoint; next/0.0.23)",
       "path": "continuum-docs/docs/architecture/data-format.md",
+=======
+      "id": "charts",
+      "type": "repo",
+      "label": "continuum-charts",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "charts-quickstart",
+      "type": "module",
+      "label": "continuum-charts/charts/continuum-quickstart (built; installed and verified live in minikube round 3; acceptance passed, final regression passed)",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "local-setup",
+      "type": "repo",
+      "label": "continuum-local-setup",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "workbench-api-config",
+      "type": "file",
+      "label": "workflow-editor-extension/src/browser/service/ApiConfig.ts",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "reference-nginx-gateway",
+      "type": "file",
+      "label": "continuum-system-tests/docker/nginx/default.conf",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "cluster-manager",
+      "type": "module",
+      "label": "continuum-cluster-manager",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "mosquitto",
+      "type": "concept",
+      "label": "Mosquitto MQTT (tcp 1883, websocket 1884)",
+>>>>>>> Stashed changes
       "doc": "architecture.md"
     }
   ],
@@ -865,6 +907,7 @@
       "type": "documents"
     },
     {
+<<<<<<< Updated upstream
       "from": "worker-starter",
       "to": "node-output-storage",
       "type": "writes",
@@ -1082,6 +1125,56 @@
       "from": "docs-data-format",
       "to": "docs",
       "type": "part-of"
+=======
+      "from": "charts",
+      "to": "api-server",
+      "type": "deploys"
+    },
+    {
+      "from": "charts",
+      "to": "temporal",
+      "type": "deploys"
+    },
+    {
+      "from": "charts",
+      "to": "cluster-manager",
+      "type": "deploys"
+    },
+    {
+      "from": "local-setup",
+      "to": "workbench",
+      "type": "deploys"
+    },
+    {
+      "from": "charts-quickstart",
+      "to": "workbench",
+      "type": "deploys behind its own nginx gateway"
+    },
+    {
+      "from": "charts-quickstart",
+      "to": "reference-nginx-gateway",
+      "type": "reproduces routes of"
+    },
+    {
+      "from": "charts",
+      "to": "charts-quickstart",
+      "type": "contains"
+    },
+    {
+      "from": "workbench-api-config",
+      "to": "reference-nginx-gateway",
+      "type": "requires same-origin routes like"
+    },
+    {
+      "from": "workbench-api-config",
+      "to": "mosquitto",
+      "type": "connects via /mqtt websocket"
+    },
+    {
+      "from": "cluster-manager",
+      "to": "workbench",
+      "type": "creates per-user instances of"
+>>>>>>> Stashed changes
     }
   ]
 }

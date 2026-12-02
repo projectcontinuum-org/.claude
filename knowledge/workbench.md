@@ -76,6 +76,14 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   The whole `tsconfig.test.json` this way gives 10 errors / 6 failing specs (missing `@jsonforms/core`, `dompurify`,
   jsdom; `Array.at` vs lib) that are environment noise, not regressions. Verified 2026-12-01.
 
+## Driving the workbench from Puppeteer (verified 2026-12-01 on the 0.0.15 image behind the chart gateway)
+- A bare `mouse.click(x, y, { clickCount: 2 })` does NOT raise `dblclick` in headless Chrome: use `mouse.down({clickCount:1}); up; down({clickCount:2}); up`. Needed for opening a run from the Workflow Runs tree and for opening a node's output dialog in the viewer (both are `onDoubleClick`).
+- Run: the canvas has a blue `RUN` button (`button` text "RUN"); a toast "Workflow started successfully" has an "Open Viewer" button. A sample run finishes in ~0.25 s, so record node labels with an in-page 40 ms interval (BUSY -> SUCCESS) instead of polling from Node. Node status text is `SUCCESS` (run status `FINISHED`).
+- The MQTT WebSocket (`ws://<host>/mqtt`) is created lazily when a run is watched (`ExecutionService.ts`), not on page load; on load only the Theia socket.io WebSocket exists.
+- Node output dialog data comes from `GET /api-server/api/v1/data/<runId>/nodes/<nodeId>/outputs/data`; only a run opened from the Workflow Runs history (full run fetch) has `nodeToOutputMap`.
+- Theia remembers its layout in localStorage across page loads in one browser (right side bar tab, open editors): never assume the Workflow Runs panel is visible; the tab click toggles it closed when it is already open.
+- A fresh workspace shows the "Do you trust the authors" dialog (button "Yes, I trust the authors"); the Welcome page "New Workflow" opens `Untitled-1.cwf`; Ctrl+S opens a "Save As..." dialog with a Name field. Explorer copy/paste by keyboard does not work headless (no clipboard).
+
 ## Conventions
 
 MUI v5 (`@mui/material`, icons; no `@mui/x-charts` installed). Settings dialog expand/collapse icon is reused for loop
