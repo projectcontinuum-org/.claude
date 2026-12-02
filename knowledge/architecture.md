@@ -17,7 +17,7 @@ and required flags: `../factory/repos.txt`. Stack table and house rules: `../fac
 
 ## Deploy facts (continuum-charts / local-setup; verified 2026-12-01, minikube-quickstart-chart requirements)
 
-- Charts: `continuum-infra` 0.1.5 (own templates for Postgres/Kafka KRaft/Schema Registry/Kafka UI/Mosquitto/MinIO + subcharts
+- Charts: `continuum-infra` 0.1.5 (own templates for Postgres/Kafka KRaft/Schema Registry/Redpanda Console/Mosquitto/MinIO + subcharts
   temporal 1.0.0, bitnami cassandra/elasticsearch behind `condition`) and `continuum-platform` 0.2.8 (appVersion 0.0.23;
   api-server, orchestration, message-bridge, credentials-server, cluster-manager). No `AGENTS.md`/`release_notes` in the repo;
   rules are in its `CONTRIBUTING.md`. `values-dev.yaml` is in `.helmignore` (not in packaged charts). The platform chart's
