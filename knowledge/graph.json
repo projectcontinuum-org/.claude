@@ -141,6 +141,13 @@
       "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/model/WorkflowUpdate.kt"
     },
     {
+      "id": "loop-node-runtime-data",
+      "type": "file",
+      "label": "ContinuumWorkflowModel.NodeData optional backend-owned loop iterationCount and effective maxIterations; nullable values are omitted",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/model/ContinuumWorkflowModel.kt",
+      "doc": "architecture.md"
+    },
+    {
       "id": "status-reporter",
       "type": "file",
       "label": "WorkflowStatusReporter",
@@ -157,6 +164,13 @@
       "type": "file",
       "label": "LoopRunner",
       "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/loop/LoopRunner.kt"
+    },
+    {
+      "id": "loop-runtime-data-initializer",
+      "type": "file",
+      "label": "LoopRuntimeDataInitializer (clears request-supplied loop runtime fields before the first workflow update)",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/loop/LoopRuntimeDataInitializer.kt",
+      "doc": "workflows-and-loops.md"
     },
     {
       "id": "loop-history-guard",
@@ -193,6 +207,28 @@
       "type": "file",
       "label": "LoopNode.tsx",
       "path": "continuum-workbench/workflow-editor-extension/src/browser/components/node/LoopNode.tsx"
+    },
+    {
+      "id": "generated-node-data-model",
+      "type": "file",
+      "label": "Generated API-server NodeData model",
+      "path": "continuum-workbench/workflow-editor-extension/src/generated/api-server/models/node-data.ts",
+      "note": "includes optional structured iterationCount and maxIterations fields"
+    },
+    {
+      "id": "shared-node-data-type",
+      "type": "file",
+      "label": "IBaseNodeData",
+      "path": "continuum-workbench/continuum-core/src/types/IBaseNode.ts",
+      "note": "mirrors optional loop runtime iterationCount and maxIterations fields"
+    },
+    {
+      "id": "loop-presentation",
+      "type": "file",
+      "label": "LoopPresentation.ts",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/LoopPresentation.ts",
+      "doc": "workbench.md",
+      "note": "formats iteration count labels only from structured runtime fields and preserves progress messages verbatim as detail"
     },
     {
       "id": "workflow-viewer",
@@ -452,6 +488,21 @@
       "doc": "workflows-and-loops.md"
     },
     {
+      "id": "system-test-loop-runtime-snapshots",
+      "type": "file",
+      "label": "suites/api/loops.js (tenant-scoped structured active and stored loop runtime snapshot assertions)",
+      "path": "continuum-system-tests/suites/api/loops.js",
+      "doc": "workflows-and-loops.md"
+    },
+    {
+      "id": "system-test-loop-viewer-browser",
+      "type": "file",
+      "label": "suites/ui/loops-dialog.mjs (live and stored structured loop-count viewer checks; ONLY=run)",
+      "path": "continuum-system-tests/suites/ui/loops-dialog.mjs",
+      "doc": "dev-environment.md",
+      "note": "count assertions read data-testid=loop-iteration-count and compare stored viewer text with workflowSnapshot fields; they do not parse nodeProgress.message"
+    },
+    {
       "id": "json-body-charsets",
       "type": "file",
       "label": "JsonBodyCharsets (api-server, copied in credentials-server): read a JSON body exactly as Spring's Jackson converter does - raw bytes for no charset or UTF-8/16/32/US-ASCII, strict decode for any other declared charset; detects unknown charset names (Spring 415 -> 400)",
@@ -690,6 +741,24 @@
       "type": "builds"
     },
     {
+      "from": "workflow-update",
+      "to": "loop-node-runtime-data",
+      "type": "carries",
+      "via": "the workflow snapshot contains per-loop iterationCount and the effective validated maxIterations"
+    },
+    {
+      "from": "loop-runtime-data-initializer",
+      "to": "loop-node-runtime-data",
+      "type": "clears-untrusted-values-before-run",
+      "via": "the first STARTED update must not expose values submitted by the workflow client"
+    },
+    {
+      "from": "loop-runner",
+      "to": "loop-node-runtime-data",
+      "type": "publishes-runtime-values",
+      "via": "counts advance only after the history guard admits an iteration; validated limits persist through terminal outcomes"
+    },
+    {
       "from": "status-reporter",
       "to": "kafka",
       "type": "publishes-to"
@@ -708,6 +777,12 @@
       "from": "message-bridge",
       "to": "postgres",
       "type": "persists-to"
+    },
+    {
+      "from": "loop-node-runtime-data",
+      "to": "postgres",
+      "type": "serialized-in-run-snapshot",
+      "via": "the message bridge persists the event's workflow model as workflow_runs.data.workflowSnapshot"
     },
     {
       "from": "mqtt",
@@ -753,6 +828,26 @@
       "from": "loop-node-ui",
       "to": "loop-node",
       "type": "renders"
+    },
+    {
+      "from": "generated-node-data-model",
+      "to": "shared-node-data-type",
+      "type": "mirrors"
+    },
+    {
+      "from": "shared-node-data-type",
+      "to": "loop-node-ui",
+      "type": "types"
+    },
+    {
+      "from": "loop-node-ui",
+      "to": "loop-presentation",
+      "type": "formats-counts-with"
+    },
+    {
+      "from": "loop-presentation",
+      "to": "loop-node-ui",
+      "type": "provides-presentation-helpers"
     },
     {
       "from": "kotlin-script-node",
@@ -1168,6 +1263,45 @@
       "from": "system-test-loop-scenarios",
       "to": "system-tests",
       "type": "part-of"
+    },
+    {
+      "from": "system-test-loop-runtime-snapshots",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "system-test-loop-viewer-browser",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "system-test-loop-viewer-browser",
+      "to": "ui-suites-lib",
+      "type": "uses"
+    },
+    {
+      "from": "system-test-loop-viewer-browser",
+      "to": "loop-node-runtime-data",
+      "type": "verifies",
+      "via": "live count-label changes, terminal values and a stored Workflow Runs viewer use structured iterationCount/maxIterations"
+    },
+    {
+      "from": "system-test-loop-viewer-browser",
+      "to": "loop-presentation",
+      "type": "tests",
+      "via": "the run viewer renders count labels without deriving them from progress-message text"
+    },
+    {
+      "from": "system-test-loop-runtime-snapshots",
+      "to": "system-test-loop-scenarios",
+      "type": "verifies",
+      "via": "live API run snapshots expose structured iterationCount and effective maxIterations for active, terminal, failed, empty, nested and forged-input scenarios"
+    },
+    {
+      "from": "system-test-loop-runtime-snapshots",
+      "to": "loop-runtime-data-initializer",
+      "type": "verifies",
+      "via": "a workflow submitted with forged runtime values has backend-initialized active and terminal run snapshots"
     },
     {
       "from": "system-test-loop-scenarios",

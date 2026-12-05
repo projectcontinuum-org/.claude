@@ -46,11 +46,13 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   `version`) on the generated `ContinuumWorkflowModel` and `IWorkflow`.
   `yarn generate:api` (`scripts/generate-api-clients.sh`) works in this codespace: it uses the node_modules
   `openapi-generator-cli` + Java 21 and downloaded the 7.27.0 jar from Maven Central (verified 2026-12-04).
-- `common/LoopPresentation.ts:94,102`: loop iteration counts are recovered by regex-parsing the orchestrator's
-  progress-message text ("Iteration N of M", "Finished after N iterations" — `LoopStatusPublisher.kt:23`,
-  `LoopRunner.kt:173`), not from a structured field: `LoopNodeCanvasData`'s `iterationCount` is never written.
-  House-rule-13 gap (frontend-backend-mimic-audit, 2026-12-04, not yet fixed): fragile string-matching on message
-  wording the backend is free to reword; needs the backend to expose iteration/max as structured fields first.
+- Loop runtime counts flow from the generated API-server `NodeData` model into shared `IBaseNodeData`
+  (`continuum-core/src/types/IBaseNode.ts`) and `LoopNode.tsx`. `LoopNode` passes structured `iterationCount` and
+  effective `maxIterations` to `common/LoopPresentation.ts` for display; configured maximum remains in
+  `data.properties.maxIterations` for its editor/header role. Progress messages are passed through verbatim as
+  explanatory detail; missing structured values never trigger count extraction from message wording. The generated
+  `workflow-editor-extension/src/generated/api-server/models/node-data.ts` is regenerated with `yarn generate:api`,
+  never hand-edited.
 - Schedule round-trip (MINOR, not yet fixed): the workbench encodes `{workflowName}/{scheduleName}.schedule` as the
   stored schedule `name` and parses it back in `WorkflowRunsTree.splitScheduleUri`,
   `ScheduleWorkflowDialog.refreshSchedules` and `WorkflowRunsCommandContribution.toggleAllSchedules`; each schedule

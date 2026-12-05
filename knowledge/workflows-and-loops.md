@@ -11,9 +11,16 @@
 
 - Properties: condition (CEL), maxIterations, onLimit, onNonBooleanResult, check position (before / after).
 - Code: `orchestration/workflow/loop/` — `LoopRunner` (iteration engine, `checkCondition`, `iterationOf`),
-  `LoopRunState`, `LoopReset` (clears member state per iteration), `LoopCarriedVariables`, `LoopHistoryGuard`,
-  `WorkflowLoops` (topology lookups incl. `iterationOf(nodeId)` = innermost running loop's iteration), condition
-  evaluators/timeboxed runner. Nested loops are supported; members inherit the innermost loop.
+  `LoopRunState`, `LoopReset` (clears member state and nested runtime counts per iteration),
+  `LoopRuntimeDataInitializer` (clears submitted runtime values before the first update), `LoopCarriedVariables`,
+  `LoopHistoryGuard`, `WorkflowLoops` (topology lookups incl. `iterationOf(nodeId)` = innermost running loop's
+  iteration), condition evaluators/timeboxed runner. Nested loops are supported; members inherit the innermost loop.
+- Run-model contract: loop `NodeData` has optional nullable `iterationCount` and `maxIterations` integers. The count is
+  the one-based current iteration or the most recently entered iteration after the loop ends (`0` if none began);
+  the maximum is the effective limit only after loop settings validate. Nulls are omitted from JSON. These are
+  backend-owned runtime values, distinct from the configured loop property, and travel in live workflow updates and
+  persisted run snapshots. Orchestration clears request-supplied values before `STARTED`; the count advances only
+  after the history guard admits an iteration, and a nested loop's values reset when its enclosing loop restarts it.
 - Condition CEL gets the flow variables as `vars["name"]`; read-only `iteration` is `vars["iteration"]` (iteration that
   just ended; 0 before the first). Loop-validation helpers in `continuum-commons/.../validation/loop`.
 
@@ -50,6 +57,12 @@
 `ContinuumWorkflowLoopTest` (+ `LoopRunHarness`, `LoopFixtures`, fake node activity with `flowVariablesByInvocation`),
 `CelIterationVariableTest` (loop-condition), `KotlinScriptNodeModelTest`, shared case lists
 `loop-carry-cases.json` / `loop-condition-builder-cases.json` in the workbench `src/common`.
+`continuum-system-tests/suites/api/loops.js` polls tenant-scoped `GET /api/v1/workflow-runs/{workflowId}` records and
+checks structured active and stored loop counts, failed and zero-iteration outcomes, effective limits, nested re-entry,
+and replacement of submitted runtime fields. Verified live on the rebuilt stack 2026-12-05 (281/281 checks after the
+completion-message singularization). The Puppeteer `ONLY=run` viewer scenario passed 14/14 checks: live and terminal
+counts, stored snapshots, and the stored viewer all use structured values; progress-message wording is asserted only
+as human-readable message content, never as the count source.
 
 ## Factory conventions note
 - The backend-developer agent follows a "comment generously" rule (KDoc on every function/property, `//` step labels, given/when/then in tests, no factory IDs). A comments-only round can be verified by a comment-stripped diff against a snapshot.

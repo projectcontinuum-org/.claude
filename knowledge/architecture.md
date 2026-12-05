@@ -141,6 +141,15 @@ orchestration WorkflowStatusReporter.publishUpdate ──Kafka──> message-br
   snapshot, ownedBy, workflowType/uri, scheduleId, **historyEventCount, historyEventLimit** (nullable; limit is
   Temporal's 51,200). No run id since CONTNM-182; the class is `@JsonIgnoreProperties(ignoreUnknown = true)` so older
   orchestrators' events with removed fields still deserialize.
+- Each loop's `NodeData` may carry nullable `iterationCount` and `maxIterations` runtime integers. The first is the
+  one-based current iteration or the most recently entered iteration after termination (`0` if none began); the second
+  is the effective limit only after loop settings validate. Nulls are omitted. These fields travel in
+  `WorkflowUpdate.workflow` and the matching stored `workflowSnapshot`; they are distinct from the configured loop
+  property and are owned by the backend. `LoopRuntimeDataInitializer` clears submitted values before the initial
+  `STARTED` update, `LoopRunner` records a validated limit and advances the count only after the history guard admits an
+  iteration, and `LoopStatusPublisher` writes the current or last-entered values to live and terminal node data.
+  `LoopReset` clears descendant runtime fields when an enclosing loop restarts, so nested values describe only the
+  latest nested execution.
 - The stored `workflow_runs.data` (API `WorkflowRunData`) holds only `workflowSnapshot` + `nodeToOutputMap` — live-only
   fields like history counts are NOT in it.
 - Frontend ↔ backend contract: workbench uses generated typescript-axios clients in
