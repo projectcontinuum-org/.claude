@@ -369,22 +369,21 @@
       "doc": "architecture.md"
     },
     {
-<<<<<<< Updated upstream
       "id": "node-output-storage",
       "type": "concept",
-      "label": "Node output storage (S3 key {remote}<workflowId>/<nodeId>/output.<port>.parquet)",
+      "label": "Node output storage (S3 key {remote}<workflowId>/<nodeId>/<executionFolder>/output.<port>.parquet; one execution folder per worker attempt; nothing deletes objects)",
       "doc": "architecture.md"
     },
     {
       "id": "workbench-node-output-address",
       "type": "module",
-      "label": "continuum-workbench common/NodeOutputAddress.ts (nodeOutputAddress(workflowId, storedReference) -> {workflowId,nodeId,outputId}; ignores the reference's first segment)",
+      "label": "continuum-workbench common/NodeOutputAddress.ts (nodeOutputAddress(workflowId, storedReference) -> {workflowId,nodeId,outputId}; accepts exactly 4 segments after {remote} (the per-execution folder is required); ignores the reference's first segment)",
       "doc": "workbench.md"
     },
     {
       "id": "node-run-storage-layout",
       "type": "file",
-      "label": "NodeRunStorageLayout (pure storage paths by workflow id; node id must pass commons NodeIdRule ^[A-Za-z0-9_]{1,64}$ plus folder checks; workflow ids: no separators/dots/control chars; InvalidPathException counts as unsafe)",
+      "label": "NodeRunStorageLayout (pure storage paths by workflow id, node id and execution folder; forWorkflow(workflowId, nodeId, executionFolder, cacheStoragePath); node id must pass commons NodeIdRule ^[A-Za-z0-9_]{1,64}$ plus folder checks; execution folder must match ExecutionFolderName; workflow ids: no separators/dots/control chars)",
       "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/activity/NodeRunStorageLayout.kt"
     },
     {
@@ -414,7 +413,7 @@
     {
       "id": "node-outputs-ui-suite",
       "type": "file",
-      "label": "suites/ui/node-outputs.mjs (CONTNM-182 browser: Node Outputs dialog read by workflow id; editor/tree/oldrun/scheduled)",
+      "label": "suites/ui/node-outputs.mjs (CONTNM-182 browser: Node Outputs dialog read by workflow id; editor/tree/scheduled)",
       "path": "continuum-system-tests/suites/ui/node-outputs.mjs"
     },
     {
@@ -476,9 +475,11 @@
     {
       "id": "docs-data-format",
       "type": "file",
-      "label": "docs: Data Format (Parquet; output storage by workflow id; output read endpoint; next/0.0.23)",
+      "label": "docs: Data Format (Parquet; output storage by workflow id + per-execution folder; output read endpoint; next/0.0.23)",
       "path": "continuum-docs/docs/architecture/data-format.md",
-=======
+      "doc": "architecture.md"
+    },
+    {
       "id": "charts",
       "type": "repo",
       "label": "continuum-charts",
@@ -518,7 +519,82 @@
       "id": "mosquitto",
       "type": "concept",
       "label": "Mosquitto MQTT (tcp 1883, websocket 1884)",
->>>>>>> Stashed changes
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-output-repository",
+      "type": "file",
+      "label": "api-server NodeOutputRepository (S3 key <base>/<workflowId>/<nodeId>[/<executionFolder>]/output.<port>.<ext>; the execution folder comes from the stored reference via NodeOutputService; local read cache keyed the same way)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/repository/NodeOutputRepository.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "feature-knime",
+      "type": "repo",
+      "label": "continuum-feature-knime (KNIME executor node, scheduler, worker image; optional repo, fetch with bootstrap.sh)",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "knime-workflow-executor-node",
+      "type": "file",
+      "label": "KNIMEWorkflowExecutorNodeModel (extends ProcessNodeModel; tmp workspace knime_workspace_<uuid>; results copied with overwrite to <outputLocation>/<file>.knwf, returned on destinationPath)",
+      "path": "continuum-feature-knime/features/continuum-feature-knime-executor/src/main/kotlin/org/projectcontinuum/feature/knime/executor/node/KNIMEWorkflowExecutorNodeModel.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "commons-knime-node-model",
+      "type": "file",
+      "label": "commons KnimeNodeModel (overrides only the 4-arg run; worker calls the 5-arg run, so its KNIME step is never reached)",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/node/KnimeNodeModel.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-execution",
+      "type": "concept",
+      "label": "commons context.NodeExecution (workflowId, nodeId, folderName) exposed as nullable ExecutionContext.nodeExecution; set by the worker per attempt via the 4-parameter secondary constructor; null for ExecutionContext(), EMPTY and the 3-parameter constructor; not in equals/hashCode; copy keeps it",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/context/NodeExecution.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "execution-folder-name",
+      "type": "file",
+      "label": "worker ExecutionFolderName (pure; of(startedAt, uuid) = <yyyyMMdd>T<HHmmssSSS>Z-<uuid v4 lower case>, UTC; PATTERN_TEXT; isValid)",
+      "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/activity/ExecutionFolderName.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-output-reference-resolver",
+      "type": "file",
+      "label": "api-server NodeOutputReferenceResolver (pure; reads workflow_runs.data.nodeToOutputMap[nodeId][outputId].data; accepts {remote} refs of exactly 4 segments naming exactly the requested workflow/node/port; execution folder must pass NodeOutputIdRules.isValidPathId; else null -> 404 Node output not found)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeOutputReferenceResolver.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "knime-execution-folders",
+      "type": "file",
+      "label": "feature-knime KnimeExecutionFolders (pure; results <outputLocation>/<workflowId>/<nodeId>/<folderName>, working folder <tmp>/knime_workspace_<folderName>; without nodeExecution: <outputLocation> and knime_workspace_<uuid>; escape refused non-retriably)",
+      "path": "continuum-feature-knime/features/continuum-feature-knime-executor/src/main/kotlin/org/projectcontinuum/feature/knime/executor/node/KnimeExecutionFolders.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-run-folders-suite",
+      "type": "file",
+      "label": "continuum-system-tests/suites/api/node-run-folders.js",
+      "doc": "dev-environment.md",
+      "note": "live proof of one execution folder per worker attempt: reference shape, owner read / other tenant 404, 3-iteration loop member, retried Kotlin Script node; logs FOLDERS <label> <workflowId> for aws s3 ls"
+    },
+    {
+      "id": "docs-knime-feature",
+      "type": "file",
+      "label": "docs: KNIME feature page (executor results per execution; next/0.0.23)",
+      "path": "continuum-docs/docs/feature-nodes/knime.md",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "docs-node-recipes",
+      "type": "file",
+      "label": "docs: node recipes (credentials, flow variables, per-execution files via nodeExecution, retries)",
+      "path": "continuum-docs/docs/contributing/create-new-nodes/recipes.md",
       "doc": "architecture.md"
     }
   ],
@@ -907,7 +983,6 @@
       "type": "documents"
     },
     {
-<<<<<<< Updated upstream
       "from": "worker-starter",
       "to": "node-output-storage",
       "type": "writes",
@@ -1125,7 +1200,8 @@
       "from": "docs-data-format",
       "to": "docs",
       "type": "part-of"
-=======
+    },
+    {
       "from": "charts",
       "to": "api-server",
       "type": "deploys"
@@ -1174,7 +1250,121 @@
       "from": "cluster-manager",
       "to": "workbench",
       "type": "creates per-user instances of"
->>>>>>> Stashed changes
+    },
+    {
+      "from": "node-output-repository",
+      "to": "api-server",
+      "type": "part-of"
+    },
+    {
+      "from": "node-output-repository",
+      "to": "node-output-storage",
+      "type": "reads"
+    },
+    {
+      "from": "node-output-repository",
+      "to": "node-run-storage-layout",
+      "type": "must-match-layout-of"
+    },
+    {
+      "from": "knime-workflow-executor-node",
+      "to": "feature-knime",
+      "type": "part-of"
+    },
+    {
+      "from": "commons-knime-node-model",
+      "to": "commons",
+      "type": "part-of"
+    },
+    {
+      "from": "feature-knime",
+      "to": "worker-starter",
+      "type": "depends-on"
+    },
+    {
+      "from": "commons",
+      "to": "node-execution",
+      "type": "defines"
+    },
+    {
+      "from": "worker-starter",
+      "to": "execution-folder-name",
+      "type": "contains"
+    },
+    {
+      "from": "node-run-storage-layout",
+      "to": "execution-folder-name",
+      "type": "validates-with"
+    },
+    {
+      "from": "worker-starter",
+      "to": "node-execution",
+      "type": "sets-per-attempt"
+    },
+    {
+      "from": "api-server",
+      "to": "node-output-reference-resolver",
+      "type": "contains"
+    },
+    {
+      "from": "node-output-reference-resolver",
+      "to": "node-output-storage",
+      "type": "reads-reference-of"
+    },
+    {
+      "from": "node-output-reference-resolver",
+      "to": "node-output-id-rules",
+      "type": "validates-with"
+    },
+    {
+      "from": "knime-workflow-executor-node",
+      "to": "knime-execution-folders",
+      "type": "delegates-to"
+    },
+    {
+      "from": "knime-execution-folders",
+      "to": "node-execution",
+      "type": "reads"
+    },
+    {
+      "from": "node-run-folders-suite",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "node-run-folders-suite",
+      "to": "execution-folder-name",
+      "type": "verifies"
+    },
+    {
+      "from": "node-run-folders-suite",
+      "to": "node-execution",
+      "type": "verifies"
+    },
+    {
+      "from": "docs-data-format",
+      "to": "execution-folder-name",
+      "type": "documents"
+    },
+    {
+      "from": "docs-knime-feature",
+      "to": "knime-execution-folders",
+      "type": "documents"
+    },
+    {
+      "from": "docs-knime-feature",
+      "to": "docs",
+      "type": "part-of"
+    },
+    {
+      "from": "docs-node-recipes",
+      "to": "node-execution",
+      "type": "documents"
+    },
+    {
+      "from": "docs-node-recipes",
+      "to": "docs",
+      "type": "part-of"
     }
   ]
 }

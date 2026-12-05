@@ -165,14 +165,28 @@ backend task that updates the committed spec.
       and keep the edit to the existing class a thin delegation. Do not refactor existing code beyond what the task
       needs — a wider clean-up is `SCOPE:`.
     - Prefer pure functions for logic (easy to unit-test), keep framework glue thin, and name things for what they do.
-13. **No factory IDs in the product.** Task, criterion and decision IDs (`BE-n`, `FE-n`, `AC-n`, `D-n`, `PR-n`, `P-n`,
+13. **Treat the backend as a black box; never mimic its internals.** The workbench (or any client) calls the
+    backend only through what it exposes — its API contract (generated clients from the committed OpenAPI spec),
+    never a storage layout, id scheme, file-path shape or other internal detail that the backend is free to change
+    without notice. In particular, never parse a piece of backend-internal data (a stored file path, a generated
+    key, a serialized reference) to reconstruct a fact the backend already has and could just return or take as a
+    request parameter — that is reverse-engineering the backend's internals from one of its side effects, and it
+    silently breaks the moment that internal shape changes, often without a compile error. **If the service layer
+    lacks a parameter it needs to call the backend, get it from an upper layer that already has it (a prop, a
+    store, a prior response field) instead of inferring, parsing or reconstructing it from another value.** A prop
+    or parameter nobody threads through is a wiring gap to fix at the call site, not a reason to add a parser.
+    Applies to every layer: a component passes down what it already has rather than making a service rediscover
+    it; a service's parameter list reflects what the caller actually knows, not what can be squeezed out of a
+    string the backend happened to send. A reviewer finding this pattern treats it as a design defect to fix, not
+    a style nit.
+14. **No factory IDs in the product.** Task, criterion and decision IDs (`BE-n`, `FE-n`, `AC-n`, `D-n`, `PR-n`, `P-n`,
     `Q-n`, `SCOPE-n`) exist only in `.factory/` artifacts. They mean nothing to a future reader of the code, so they
     must never appear in code comments, KDoc/TSDoc, test names or messages, `AGENTS.md`, READMEs, release notes,
     OpenAPI descriptions or commit-ready docs. Write the actual requirement or reason instead: what the behaviour is,
     why it exists and the rule it enforces (e.g. not "progress never goes down (BE-10, AC-25)" but "progress never goes
     down: a loop resets its members between iterations, so the completed-node count can drop"). Trace code back to
     tasks only in your own `0x-*.md` report (task → files, test → AC).
-14. **Questions to the user are self-contained.** The user answers without the artifacts in front of them, so no
+15. **Questions to the user are self-contained.** The user answers without the artifacts in front of them, so no
     factory ID (task, AC, decision, `Q-n`, review finding `BR-n`/`FR-n`, tester finding `F-n`, `SCOPE-n`) appears in
     a question, its header or its options. Each one says in plain words what the problem or choice is, where it shows
     up, why it matters and what each option does. Agents write open questions and decision items that way; the

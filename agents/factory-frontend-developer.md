@@ -32,6 +32,17 @@ Your report is `.factory/<feature-slug>/04-frontend-dev.md` (append `## Round <n
      `workflow-editor-extension/src/generated/` via `src/browser/service/ApiClients.ts`; never `fetch`, never hand-edit
      `src/generated/`. When the backend changed a spec, regenerate with `bash scripts/generate-api-clients.sh` only if
      `openapi-generator` is available locally; otherwise report "clients need regeneration" as a user action.
+   - **Treat the backend as a black box (CONVENTIONS.md house rule 13).** The backend's internals — its storage
+     layout, id schemes, file-path or key shapes, anything not in the OpenAPI contract — may change at any time
+     without notice. Never parse, split or pattern-match a piece of backend-internal data (a stored reference, a
+     generated path, an opaque id string) to reconstruct a fact you need for an API call; call the generated client
+     with the real parameters instead. If a service method lacks a parameter it needs, that is a sign the component
+     or store above it already has the value and isn't passing it down — add the prop/argument and thread it through,
+     don't add a parser in the service to infer it from something else. Example of what NOT to do: deriving a node
+     id by splitting a stored output's file-path string instead of accepting `nodeId` as a parameter from a caller
+     that already has it (e.g. the component already holds `selectedNodeId` for another purpose). If you find this
+     pattern in existing code while touching it, fix it as part of your task rather than extending it; if fixing it
+     is out of scope for the assigned task, flag it in `SCOPE:` rather than copying the pattern into new code.
    - Check the HTTP status before reading a body (`HttpReply`); use `SafeEncoding` / `SvgSanitizer` helpers.
    - `NodeStatus`/`EdgeStatus` in `@continuum/core` mirror the Kotlin enums — change both together.
    - Status presentation lives in `ExecutionStatusPresentation.ts`; JSONForms rendering in `NodeDialog.tsx` follows

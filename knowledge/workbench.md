@@ -16,8 +16,9 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   `WorkflowRunsService`.
 - `common/` — pure, unit-tested TS (node:test via `tsconfig.test.json`, which only includes `src/common`): loop topology,
   per-depth loop colours/presentation, carried variables, condition query/validation, `HistoryUsage`, `HttpReply`.
-  `NodeOutputAddress.ts` turns the execution's workflow id plus a stored `{remote}<folder>/<nodeId>/output.<port>.<ext>`
-  reference into the output endpoint's path params; it never reads the first (storage folder) segment, because runs
+  `NodeOutputAddress.ts` turns the execution's workflow id plus a stored
+  `{remote}<folder>/<nodeId>/<execution folder>/output.<port>.<ext>` reference (exactly 4 segments, node id = second,
+  file = last) into the output endpoint's path params; it never reads the first (storage folder) segment, because runs
   stored before platform 0.0.23 have a Temporal run id there. `browser/service/DataService.getNodeData(workflowId,
   storedReference, page, limit)` uses it; the workflow id is a required prop threaded `WorkflowViewerWidget`
   (`options.execution.workflowId`) → `WorkflowViewer` → `NodeOutputViewer` → `TableOutputView` (CONTNM-182).
@@ -66,6 +67,10 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
 - Pitfall: `yarn workspace @continuum/workflow-editor-extension test` runs every `.test-out/**/*.spec.js`, including stale
   git-ignored output of deleted sources (e.g. `.test-out/common/script-editor/`, one failing). Compile to a fresh `--outDir`
   inside the workspace (JSON fixtures and jsdom resolve relative to it) to judge the real specs.
+- Pitfall: on a fresh `yarn install` the workspace specs and `tsc --noEmit -p workflow-editor-extension` fail with
+  `Cannot find module '@continuum/core'` (and follow-on errors such as `WorkflowRunFull.status`) because
+  `continuum-core/dist` is not built. Run `yarn workspace @continuum/core build` first (plain `tsc`, ~1 s, output is
+  git-ignored). Verified 2026-12-03: afterwards 341/341 specs pass and tsc is clean.
 - Without workbench `node_modules` (VPN): a pure `src/common` module with no package imports can be compiled with a
   borrowed TypeScript, e.g. `node continuum-jsonforms-playground/node_modules/typescript/bin/tsc` (5.9.3) with
   `--typeRoots continuum-docs/node_modules/@types --types node --lib es2021,dom --module commonjs --strictNullChecks
@@ -101,5 +106,6 @@ Release notes: `continuum-workbench/release_notes/RELEASE_NOTES_v0.0.16.md` (kno
 
 ## Generated API client drift (verified 2026-12-02, CONTNM-182)
 - Regenerate the clients after the **last** core spec change of a ticket: even description-only spec edits change the generated doc comments. `scripts/generate-api-clients.sh` runs without a workbench build when `OPENAPI_GENERATOR=$(command -v openapi-generator)` (Homebrew 7.27.0) is set; run it with `bash scripts/...` (it is not executable, and `bash -lc` trips over sdkman under macOS bash 3).
+- In the codespace (verified 2026-12-03) `yarn generate:api` works out of the box with the `@openapitools/openapi-generator-cli` devDependency: its 7.27.0 jar is already cached in `node_modules/@openapitools/openapi-generator-cli/versions/`, so no download is needed. The doctor's "openapi-generator: missing" only means no global executable; it does not block regeneration.
 - Offline drift check: generate into a temp dir with the script's flags (`-g typescript-axios`, `supportsES6=true,withSeparateModelsAndApi=true,apiPackage=api,modelPackage=models,useSingleRequestParameter=true`), then `diff -rq -x .openapi-generator` against `workflow-editor-extension/src/generated/<name>`.
 - The viewer's workflow id comes from two openers: `WorkflowEditorWidget` (after Run) and the run double-click in `WorkflowRunsWidget`; both set `execution.workflowId` and `execution.id` to the same value.

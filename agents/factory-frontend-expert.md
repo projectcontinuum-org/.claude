@@ -29,6 +29,11 @@ Do not build or install anything in the workbench.
    `src/generated/` not hand-edited and consistent with the committed spec the backend changed; status checked before
    reading a body (`HttpReply`); user-visible error messages safe (problem-detail `detail`, no raw stack/HTML);
    `@continuum/core` enums still mirror the Kotlin enums; status visuals only via `ExecutionStatusPresentation.ts`.
+   **Backend as a black box (CONVENTIONS.md house rule 13):** no parsing/splitting/pattern-matching of a
+   backend-internal value (a stored reference, a generated path, an opaque id) to reconstruct a fact for an API
+   call — that is reverse-engineering internals the backend can change without notice. A service method missing a
+   parameter it needs is a missing prop/argument from an upper layer, not a reason for a parser; flag either as a
+   finding.
 3. **Security**: no `dangerouslySetInnerHTML` / inline SVG without `SvgSanitizer`; URL/RSQL/MQTT values via
    `SafeEncoding`; no secrets or credential values rendered or logged.
 4. **React**: hook rules and dependency arrays, stale closures, effect cleanup (MQTT subscriptions, timers, listeners),
