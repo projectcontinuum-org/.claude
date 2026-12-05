@@ -157,6 +157,48 @@ orchestration WorkflowStatusReporter.publishUpdate ──Kafka──> message-br
   are stored under that id and read back with 200). It is `workflow_runs.workflow_id` (PK), the Kafka key, `executionUUID`, and the id of
   `/workflow-runs/{id}`, cancel and terminate. **Run id** = Temporal attempt id, new on reset/continue-as-new. No
   continue-as-new and no workflow retry exists in code, so the two are 1:1 unless an operator resets.
+  **Not the workflow id**: the request body used to carry `continuumWorkflowModel.id` (the workbench's SHA-256 of the
+  file path), which the server never used (`WorkflowService.startWorkflow` generates the workflow id as
+  `UUID.randomUUID()`). CONTNM-191 (BE-2, platform-core branch `CONTNM-191`, 2026-12-04, not committed) **removed `id`
+  from `ContinuumWorkflowModel`** and added **`version: Int`** (workflow file-format version; the platform accepts any version in
+  the top-level consts `WORKFLOW_SUPPORTED_VERSION_MIN`..`WORKFLOW_SUPPORTED_VERSION_MAX` of `commons/model/WorkflowFormatVersion.kt`,
+  both included, today 1..1, `WorkflowFormatVersion.isSupported(version, min, max)`; required, no default, `@JsonProperty(required = true)` so the Jackson-2 Temporal mapper also fails on a missing
+  one — a missing primitive Int would otherwise read as 0). `WorkflowFormatVersionRule` (api-server, called from
+  `WorkflowRunValidator`) refuses a version outside the range (below MIN, above MAX, 0, negative; message names the range; its `min`/`max` parameters let tests use a wider range): 400 on start and schedule create, `valid:false` on validate; a
+  missing version is the 400 "Failed to read request". No schedule-update endpoint exists. Old runs/schedules are not
+  migrated (operators clear them). See `workbench.md` for the FE side. Other clients (CONTNM-191 BE-3, 2026-12-04, not
+  committed): the knime scheduler's `KnimeScheduleWorkflowMapper.toWorkflowModel` builds its single-node schedule
+  workflow with `version = WORKFLOW_SUPPORTED_VERSION_MAX` and no id (it compiles against the published
+  `continuum-commons` — run `./gradlew --offline :continuum-commons:publishToMavenLocal -x test` in platform-core first,
+  otherwise `~/.m2` holds the older jar and `ContinuumWorkflowModel(version = ...)` does not compile); system-tests
+  `WORKFLOW_SUPPORTED_VERSION_MIN`/`_MAX` (`lib/util.js`) — the suites write the MAX via `renameWorkflow` and `workflowOf`, every `.cwf`/fixture JSON in
+  charts, cheminformatics, system-tests carries `"version": 1` and no root `id`; `suites/api/workflow.js` checks missing
+  version 400, versions outside the range (MIN-1, MAX+1, 0, -1) 400 on start and `valid:false` on validate, every version in the range validates.
+  CONTNM-191 fix round (2026-12-04, not committed): `KnimeScheduleWorkflowMapper` gives its single node the fixed id
+  `knime_executor` (const `KNIME_EXECUTOR_NODE_ID`) instead of the KNIME workflow UUID — a node id must match
+  `NodeIdRule` (`^[A-Za-z0-9_]{1,64}$`, commons), a UUID has dashes, so every KNIME schedule create was a 400 on a 0.0.23
+  api-server (checked against the rule's source and by a test using `NodeIdRule.isValid`; not run against a live
+  stack). The KNIME workflow id lives only in the content URL (`extractKnimeWorkflowId`); `toWorkflowModel` no longer
+  takes `knimeWorkflowId`. The executor's results folder is `<results>/<workflowId>/<nodeId>/<execution folder>/`, so a
+  scheduled run now writes under `knime_executor`.
+  **`version` must be a JSON integer** (CONTNM-191 fix round 3 / BE-4, 2026-12-04, not committed; verified
+  2026-12-05: all five platform-core module suites pass, including Postgres Testcontainers; system-test unit/check and
+  k6 inspect pass; live k6 is not run by request): the `version` creator parameter of
+  `ContinuumWorkflowModel` carries `@param:JsonDeserialize(using = WorkflowVersionDeserializer::class)` (the **Jackson 3**
+  annotation, `tools.jackson.databind.annotation`; `commons/model/WorkflowVersionDeserializer.kt`). It accepts only a
+  `VALUE_NUMBER_INT` token that fits an `Int` and throws `WorkflowVersionNotIntegerException` (a
+  `MismatchedInputException` with the fixed `MESSAGE`, which never echoes the input) for `1.9`, `1.0`, `1e0`, `"1"`,
+  `true`, `null` (`getNullValue` throws it), `[]`, `{}` and `2147483648`; `required = true` still rejects a missing
+  version first (generic "Failed to read request"). Why a property-scoped deserializer: `@JsonFormat(lenient =
+  OptBoolean.FALSE)` has no effect on Jackson 3's `IntegerDeserializer` (it coerces floats and numeric strings), and a
+  mapper-level `CoercionConfig` would change every `Int` of every model — `Node.width`/`height` sent as `250.0` still
+  read as 250 (pinned by `WorkflowVersionStrictReadingTest`). `ApiExceptionHandler.handleHttpMessageNotReadable` finds
+  the exception in the cause chain (Spring wraps Jackson's) and uses its fixed `MESSAGE` as `detail` and as the single
+  `errors` entry, so start, validate and schedule create answer 400 "Bad Request" naming `version`; only client JSON is
+  read through Jackson 3 (the three `@RequestBody` endpoints; the MCP tools never read a `ContinuumWorkflowModel`). The
+  **Jackson 2** mappers (Temporal payload, Hibernate JSONB snapshots of runs and schedules) deliberately stay lenient:
+  Jackson 2 does not see the Jackson 3 annotation, and only the platform writes those payloads, always from an already
+  validated `Int`, i.e. as an integer token (a test pins the written token), so no client JSON reaches them.
 - Since CONTNM-182 (built 2026-12-01 on branch `CONTNM-182`, unreleased 0.0.23) everything is keyed by the **workflow id**:
   worker `activity.NodeRunStorageLayout` (pure; `forWorkflow(workflowId, nodeId, cacheStoragePath)`) gives the S3 key
   `<bucket-base-path>/<workflowId>/<nodeId>/output.<port>.parquet`, `PortData.data = "{remote}<workflowId>/<nodeId>/..."`,

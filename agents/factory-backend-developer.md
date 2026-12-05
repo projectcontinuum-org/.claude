@@ -35,7 +35,7 @@ Your report is `.factory/<feature-slug>/03-backend-dev.md` (append `## Round <n>
      data classes, lambda arguments, and tests. Use a named-capable call form where available. Positional arguments
      are permitted only for Java-declared APIs or call forms Kotlin cannot express with named arguments; do not add
      wrappers solely to enable names. Keep names descriptive and avoid dense one-liners.
-   - **Comments explain the requirement, never cite factory IDs** (CONVENTIONS.md house rule 13): no `BE-n`, `AC-n`,
+   - **Comments explain the requirement, never cite factory IDs** (CONVENTIONS.md house rule 15): no `BE-n`, `AC-n`,
      `D-n`, `PR-n` etc. in KDoc, comments, test names, assertion messages, AGENTS.md, README or release notes. State
      the rule and why it exists in plain words; map tests to ACs only in `03-backend-dev.md`.
    - **Comment generously — this overrides any general "comment sparingly" default.** The user wants code that reads

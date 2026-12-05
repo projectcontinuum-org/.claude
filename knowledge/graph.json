@@ -377,7 +377,7 @@
     {
       "id": "workbench-node-output-address",
       "type": "module",
-      "label": "continuum-workbench common/NodeOutputAddress.ts (nodeOutputAddress(workflowId, storedReference) -> {workflowId,nodeId,outputId}; accepts exactly 4 segments after {remote} (the per-execution folder is required); ignores the reference's first segment)",
+      "label": "continuum-workbench common/NodeOutputAddress.ts (isReadableOutputReference(storedReference) -> boolean; confirms a {remote}<folder>/<nodeId>/<executionFolder>/output.<port>.<ext> value is a well-formed readable reference; no longer extracts node/port ids \u2014 those are threaded down from the viewer)",
       "doc": "workbench.md"
     },
     {
@@ -401,7 +401,7 @@
     {
       "id": "workbench-data-service",
       "type": "file",
-      "label": "continuum-workbench browser/service/DataService.ts (getNodeData(workflowId, storedReference, page, limit) -> NodeDataResult; calls nodeOutputsApi.getNodeOutputPage)",
+      "label": "continuum-workbench browser/service/DataService.ts (getNodeData(workflowId, nodeId, outputId, page, limit) -> NodeDataResult; calls nodeOutputsApi.getNodeOutputPage with explicit path params)",
       "doc": "workbench.md"
     },
     {
@@ -595,6 +595,55 @@
       "type": "file",
       "label": "docs: node recipes (credentials, flow variables, per-execution files via nodeExecution, retries)",
       "path": "continuum-docs/docs/contributing/create-new-nodes/recipes.md",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "commons-workflow-format-version",
+      "type": "file",
+      "label": "WORKFLOW_SUPPORTED_VERSION_MIN/MAX (1..1) + WorkflowFormatVersion.isSupported + ContinuumWorkflowModel.version (required, no id)",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/model/WorkflowFormatVersion.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "api-server-workflow-format-version-rule",
+      "type": "file",
+      "label": "WorkflowFormatVersionRule (used by WorkflowRunValidator: start, validate, schedule create)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/WorkflowFormatVersionRule.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "commons-workflow-version-deserializer",
+      "type": "file",
+      "label": "WorkflowVersionDeserializer + WorkflowVersionNotIntegerException: property-scoped strict Jackson 3 reader of ContinuumWorkflowModel.version (JSON integer token only, fixed-message refusal that never echoes input); Jackson 2 mappers stay lenient (platform-written payloads only)",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/model/WorkflowVersionDeserializer.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "api-server-api-exception-handler",
+      "type": "file",
+      "label": "ApiExceptionHandler.handleHttpMessageNotReadable: Bad Request with one errors entry and empty warnings; a non-integer workflow version gets the fixed WorkflowVersionNotIntegerException text as detail",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/exception/ApiExceptionHandler.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "workbench-workflow-format-version",
+      "type": "file",
+      "label": "WORKFLOW_SUPPORTED_VERSION_MIN/MAX (1..1) in @continuum/core; WorkflowFileVersion.ts (range injected) refuses files outside the range, keeps in-range versions; run/validate/schedule send the workflow's own version",
+      "path": "continuum-workbench/continuum-core/src/model/WorkflowFormatVersion.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "knime-schedule-workflow-mapper-version",
+      "type": "file",
+      "label": "KnimeScheduleWorkflowMapper.toWorkflowModel stamps version = WORKFLOW_SUPPORTED_VERSION_MAX, no id",
+      "path": "continuum-feature-knime/scheduler/src/main/kotlin/org/projectcontinuum/core/knime/scheduler/util/KnimeScheduleWorkflowMapper.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "system-tests-workflow-format-version",
+      "type": "file",
+      "label": "WORKFLOW_SUPPORTED_VERSION_MIN/MAX (1) in lib/util.js, MAX set by renameWorkflow/workflowOf; withRawVersion writes raw version tokens; workflow.js checks strict integer tokens (npm test 133 pass, npm run check and k6 inspect pass; live k6 not run by request)",
+      "path": "continuum-system-tests/lib/util.js",
       "doc": "architecture.md"
     }
   ],
@@ -1003,8 +1052,8 @@
     {
       "from": "workbench-node-output-address",
       "to": "node-output-storage",
-      "type": "parses",
-      "via": "{remote}<folder>/<nodeId>/output.<port>.<ext>"
+      "type": "validates-shape-of",
+      "via": "confirms a stored {remote}<folder>/<nodeId>/<executionFolder>/output.<port>.<ext> value is a readable reference"
     },
     {
       "from": "worker-starter",
@@ -1047,15 +1096,9 @@
     },
     {
       "from": "workbench-data-service",
-      "to": "workbench-node-output-address",
-      "type": "uses",
-      "via": "workflow id passed WorkflowViewerWidget -> WorkflowViewer -> NodeOutputViewer -> TableOutputView"
-    },
-    {
-      "from": "workbench-data-service",
       "to": "api-server",
       "type": "calls",
-      "via": "GET /api/v1/data/{workflowId}/nodes/{nodeId}/outputs/{outputId}"
+      "via": "GET /api/v1/data/{workflowId}/nodes/{nodeId}/outputs/{outputId} with explicit path params from the viewer"
     },
     {
       "from": "scheduled-run-workflow-id",
@@ -1189,6 +1232,11 @@
     {
       "from": "docs-data-format",
       "to": "node-output-id-rules",
+      "type": "documents"
+    },
+    {
+      "from": "docs-api-request-rules",
+      "to": "commons-workflow-format-version",
       "type": "documents"
     },
     {
@@ -1365,6 +1413,40 @@
       "from": "docs-node-recipes",
       "to": "docs",
       "type": "part-of"
+    },
+    {
+      "from": "api-server-workflow-format-version-rule",
+      "to": "commons-workflow-format-version",
+      "type": "uses"
+    },
+    {
+      "from": "commons-workflow-version-deserializer",
+      "to": "commons-workflow-format-version",
+      "type": "validates-shape-of",
+      "via": "ContinuumWorkflowModel.version is read as a JSON integer token only (1.9, 1.0, 1e0, \"1\", true, null, [], {} and 2147483648 are refused before the range rule runs)"
+    },
+    {
+      "from": "api-server-api-exception-handler",
+      "to": "commons-workflow-version-deserializer",
+      "type": "uses",
+      "via": "finds WorkflowVersionNotIntegerException in the cause chain and answers 400 with its fixed message as detail"
+    },
+    {
+      "from": "workbench-workflow-format-version",
+      "to": "commons-workflow-format-version",
+      "type": "mirrors",
+      "via": "the workbench writes and sends the version the platform accepts (both 1)"
+    },
+    {
+      "from": "knime-schedule-workflow-mapper-version",
+      "to": "commons-workflow-format-version",
+      "type": "uses"
+    },
+    {
+      "from": "system-tests-workflow-format-version",
+      "to": "commons-workflow-format-version",
+      "type": "mirrors",
+      "via": "system tests send the version the platform accepts (both 1)"
     }
   ]
 }

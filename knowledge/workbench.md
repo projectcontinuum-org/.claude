@@ -16,13 +16,46 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   `WorkflowRunsService`.
 - `common/` — pure, unit-tested TS (node:test via `tsconfig.test.json`, which only includes `src/common`): loop topology,
   per-depth loop colours/presentation, carried variables, condition query/validation, `HistoryUsage`, `HttpReply`.
-  `NodeOutputAddress.ts` turns the execution's workflow id plus a stored
-  `{remote}<folder>/<nodeId>/<execution folder>/output.<port>.<ext>` reference (exactly 4 segments, node id = second,
-  file = last) into the output endpoint's path params; it never reads the first (storage folder) segment, because runs
-  stored before platform 0.0.23 have a Temporal run id there. `browser/service/DataService.getNodeData(workflowId,
-  storedReference, page, limit)` uses it; the workflow id is a required prop threaded `WorkflowViewerWidget`
-  (`options.execution.workflowId`) → `WorkflowViewer` → `NodeOutputViewer` → `TableOutputView` (CONTNM-182).
-  Put testable logic here, keep React files thin.
+  `NodeOutputAddress.ts` — see below (it no longer extracts ids from the storage path). Put testable logic here, keep
+  React files thin.
+  `common/NodeOutputAddress.ts` (`isReadableOutputReference`, pure boolean) only confirms a stored output value is a
+  well-formed `{remote}<folder>/<nodeId>/<execution folder>/output.<port>.<ext>` reference before the read; it no longer
+  extracts the node or port id from the path. The node id and output (port) id are threaded down from the run viewer's
+  selected node and selected port: `WorkflowViewer` → `NodeOutputViewer` (passes `nodeId` and its `portId` as
+  `outputId`) → `TableOutputView` → `DataService.getNodeData(workflowId, nodeId, outputId, page, limit)`, which calls
+  `nodeOutputsApi.getNodeOutputPage` with those explicit path params directly (CONTNM-191, fixed 2026-12-04).
+  `TableOutputView` shows "This output has no readable location" for a stored value that is not a readable reference.
+- Workflow identity and format version (CONTNM-191, 2026-12-04, not committed): the workbench no longer computes a
+  workflow id (`Sha256.ts`, `createHash` and `IWorkflow.id` are gone; the server names every run and schedule with
+  `UUID.randomUUID()`). `IWorkflow`/`Workflow` carry `version` instead = the workflow file-format version,
+  `WORKFLOW_SUPPORTED_VERSION_MIN`/`_MAX` (both 1) in `@continuum/core` (`continuum-core/src/model/WorkflowFormatVersion.ts`;
+  keep within what the platform's `WorkflowFormatVersion` accepts). Pure rules in `common/WorkflowFileVersion.ts`
+  (`unsupportedFileVersionReason`, `isSupportedVersion`, `workflowVersionOrDefault`, `UnsupportedWorkflowVersionError`;
+  the range is injected so specs can use a wide one). New files get MAX; `WorkflowEditorWidget.parseWorkflow` keeps a
+  file's own in-range version (no `version` → silent, MAX), and throws `UnsupportedWorkflowVersionError` for a
+  numeric/non-numeric version outside the range on both `loadFileContent` and `reloadFromDisk`: the pane shows
+  `UnsupportedWorkflowNotice` (`data-testid` `workflow-editor-unsupported-version`), an error toast, any layout-restored
+  workflow is dropped, and `WorkflowDocument.blockSaving` stops any save over the file until it is readable again
+  (a refused change while a workflow is open keeps the previous content but blocks saving; the disk-change ordering
+  lives in the pure `common/WorkflowReloadDecision.ts` `decideReload`). Opening never writes.
+  `restoreState` ignores a persisted state whose version is not supported. Run (`WorkflowEditor.onRun`), validate
+  (`useConditionValidation`) and schedule (`ScheduleWorkflowDialog` prop `workflowVersion`) send `workflow.version`
+  as is; the default (MAX) is applied once, in `parseWorkflow`. Pitfall: node:test specs cannot import `@continuum/core` at runtime (its `dist`
+  has extensionless ESM imports → `ERR_MODULE_NOT_FOUND`); import types only, or pass values in.
+  `workflow-editor-extension/src/common/WorkflowModelContract.spec.ts` holds compile-time guards (no `id`, numeric
+  `version`) on the generated `ContinuumWorkflowModel` and `IWorkflow`.
+  `yarn generate:api` (`scripts/generate-api-clients.sh`) works in this codespace: it uses the node_modules
+  `openapi-generator-cli` + Java 21 and downloaded the 7.27.0 jar from Maven Central (verified 2026-12-04).
+- `common/LoopPresentation.ts:94,102`: loop iteration counts are recovered by regex-parsing the orchestrator's
+  progress-message text ("Iteration N of M", "Finished after N iterations" — `LoopStatusPublisher.kt:23`,
+  `LoopRunner.kt:173`), not from a structured field: `LoopNodeCanvasData`'s `iterationCount` is never written.
+  House-rule-13 gap (frontend-backend-mimic-audit, 2026-12-04, not yet fixed): fragile string-matching on message
+  wording the backend is free to reword; needs the backend to expose iteration/max as structured fields first.
+- Schedule round-trip (MINOR, not yet fixed): the workbench encodes `{workflowName}/{scheduleName}.schedule` as the
+  stored schedule `name` and parses it back in `WorkflowRunsTree.splitScheduleUri`,
+  `ScheduleWorkflowDialog.refreshSchedules` and `WorkflowRunsCommandContribution.toggleAllSchedules`; each schedule
+  response already carries `continuumWorkflowModel.name` (the workflow path), which could be used instead of parsing
+  the name the workbench itself encoded.
 - `generated/` — OpenAPI clients (never hand-edit).
 - Loop visuals: members get a loop badge and the parent's colour; nested loops use distinct subtle colours per depth.
   The condition editor and `common/FlowVariables.ts` mirror do not yet know about `iteration` (open gap).

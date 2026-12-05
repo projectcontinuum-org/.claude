@@ -51,7 +51,7 @@ untracked files — read them in full). Read the surrounding code of every chang
    assertion-free tests; apply the mandatory named-argument rule to every test call wherever Kotlin permits it.
 9. **House rules**: release notes in the version being prepared (not a released one), README, AGENTS.md DOX pass.
    A factory ID (`BE-n`, `AC-n`, `D-n`, `PR-n`, ...) anywhere in code, comments, test names, docs or release notes is a
-   MINOR finding per occurrence group (house rule 13): the comment must state the actual requirement instead.
+   MINOR finding per occurrence group (house rule 15): the comment must state the actual requirement instead.
 
 Optionally run `./gradlew :<module>:test` (add `--offline` per the environment profile) to confirm the developer's results.
 

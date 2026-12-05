@@ -179,14 +179,20 @@ backend task that updates the committed spec.
     it; a service's parameter list reflects what the caller actually knows, not what can be squeezed out of a
     string the backend happened to send. A reviewer finding this pattern treats it as a design defect to fix, not
     a style nit.
-14. **No factory IDs in the product.** Task, criterion and decision IDs (`BE-n`, `FE-n`, `AC-n`, `D-n`, `PR-n`, `P-n`,
+14. **No backward compatibility before 1.0.** Until the platform releases a 1.x.x version, no change keeps old
+    data, old clients or old builds working. Do not add fallbacks for an earlier shape, deprecated members "for
+    binary compatibility", tolerance for fields an old client may still send, migrations of stored data, or tests
+    that prove old data still reads (or fails to). Change the contract cleanly; a release note may say in one line
+    that dev/test stacks must clear old runs and schedules. Compatibility code found in existing work is removed,
+    not extended. Only the user can override this for a specific change.
+15. **No factory IDs in the product.** Task, criterion and decision IDs (`BE-n`, `FE-n`, `AC-n`, `D-n`, `PR-n`, `P-n`,
     `Q-n`, `SCOPE-n`) exist only in `.factory/` artifacts. They mean nothing to a future reader of the code, so they
     must never appear in code comments, KDoc/TSDoc, test names or messages, `AGENTS.md`, READMEs, release notes,
     OpenAPI descriptions or commit-ready docs. Write the actual requirement or reason instead: what the behaviour is,
     why it exists and the rule it enforces (e.g. not "progress never goes down (BE-10, AC-25)" but "progress never goes
     down: a loop resets its members between iterations, so the completed-node count can drop"). Trace code back to
     tasks only in your own `0x-*.md` report (task → files, test → AC).
-15. **Questions to the user are self-contained.** The user answers without the artifacts in front of them, so no
+16. **Questions to the user are self-contained.** The user answers without the artifacts in front of them, so no
     factory ID (task, AC, decision, `Q-n`, review finding `BR-n`/`FR-n`, tester finding `F-n`, `SCOPE-n`) appears in
     a question, its header or its options. Each one says in plain words what the problem or choice is, where it shows
     up, why it matters and what each option does. Agents write open questions and decision items that way; the

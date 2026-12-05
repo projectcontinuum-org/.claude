@@ -54,7 +54,7 @@ Do not build or install anything in the workbench.
 9. **Tests**: pure logic has node:test specs that fail without the change.
 10. **House rules**: release notes in the version being prepared, README, AGENTS.md DOX pass; `package.json` changes
     flagged as needing `yarn.lock` regeneration. A factory ID (`FE-n`, `AC-n`, `D-n`, ...) anywhere in code, comments,
-    spec names, `data-testid`s, docs or release notes is a MINOR finding (house rule 13).
+    spec names, `data-testid`s, docs or release notes is a MINOR finding (house rule 15).
 
 # Findings
 
