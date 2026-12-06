@@ -249,6 +249,12 @@
       "path": ".claude/skills/factory/SKILL.md"
     },
     {
+      "id": "factory-committer",
+      "type": "process",
+      "label": "factory-committer agent: confirmed per-repo commit + push as the user-chosen git identity (saved in .factory/git-identity.md; optional switch function such as GIT_CONT only if it exists), title CONTNM-XXXX: {Message}, never force-push, never prints a token",
+      "path": ".claude/agents/factory-committer.md"
+    },
+    {
       "id": "conventions",
       "type": "doc",
       "label": "factory CONVENTIONS",
@@ -900,6 +906,12 @@
       "from": "factory",
       "to": "conventions",
       "type": "follows"
+    },
+    {
+      "from": "factory",
+      "to": "factory-committer",
+      "type": "launches-on-request",
+      "via": "Phase 7 / /factory commit: prepare (read-only), per-repo user confirmation, execute"
     },
     {
       "from": "platform-core",

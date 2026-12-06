@@ -47,6 +47,8 @@ artifact for the orchestrator).
      frontend-expert      → 08-frontend-review.md        ┘ (max 3 fix rounds, then the user decides)
   5. technical-writer     → 09-docs.md           (continuum-docs for the platform version being prepared)
   6. reporter             → REPORT.md
+  7. committer            → 10-commit.md         (only when the user asks; one confirmed commit + push per repo,
+                                                  title "CONTNM-XXXX: {Message}")
 ```
 
 The orchestrator is the `/factory` skill running in the main conversation. Subagents cannot ask the user questions or
@@ -65,7 +67,8 @@ When multiple repositories are touched, use the primary feature branch as the di
 repository branch in `state.md`. Existing slug directories are legacy evidence and must not be silently renamed.
 
 The orchestrator creates the artifact directory with `.claude/factory/scripts/init-artifacts.sh`. Artifacts are not
-committed anywhere; product repositories are never staged or committed by the factory.
+committed anywhere; product repositories are never staged or committed by the factory, except when the user asks for
+step 7 (`factory-committer`).
 
 **`.claude/` is stateless.** It holds only definitions (agents, skills, conventions, scripts) and the curated knowledge
 graph. Every piece of run state — `state.md`, the `0x-*.md` artifacts, `environment.md`, `tools/`, screenshots — goes to
@@ -138,7 +141,8 @@ backend task that updates the committed spec.
 7. **Gradle**: when the profile shows a populated Gradle cache, prefer `./gradlew --offline ...`; drop `--offline`
    only when Maven Central is reachable and a dependency is genuinely missing (and the local policy allows it).
 8. **No git writes**: never commit, push, reset, stash, rebase or switch branches. The orchestrator handles branches only
-   with the user's consent. Use `git diff` / `git status` freely. `bootstrap.sh` cloning a missing repo is allowed.
+   with the user's consent. The one exception is `factory-committer` (step 7), which commits and pushes only the repos the
+   user confirmed, as the git identity the user gave (saved in `.factory/git-identity.md`), with a title of the form `CONTNM-XXXX: {Message}`, never force-pushes and never prints a git token. Use `git diff` / `git status` freely. `bootstrap.sh` cloning a missing repo is allowed.
 9. **No destructive shell**: no `rm -rf`, no `docker compose down -v` / `make down` on a stack you did not start; use
    fresh temp dirs (`mktemp -d`) instead of cleaning old ones. Stop processes you started by PID.
 10. **Tool refusals**: if the harness refuses a command (permission or auto-mode block), do not retry variants of it —

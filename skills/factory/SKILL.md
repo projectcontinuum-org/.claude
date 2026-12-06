@@ -34,7 +34,7 @@ verified facts only, and apply the `## Knowledge updates` lists that expert and 
 Agents (in `.claude/agents/`, launched with the Agent tool by `subagent_type`):
 `factory-product-manager`, `factory-planner`, `factory-backend-developer`, `factory-frontend-developer`,
 `factory-backend-system-tester`, `factory-frontend-tester`, `factory-backend-expert`, `factory-frontend-expert`,
-`factory-technical-writer`, `factory-reporter`.
+`factory-technical-writer`, `factory-reporter`, and — only when the user asks to commit and push — `factory-committer`.
 
 ## Shell Command Execution (for Agents)
 
@@ -85,6 +85,7 @@ The user does not read the artifacts while answering, so factory IDs mean nothin
 - `/factory setup` → only Phase 0, then report what is ready.
 - `/factory status <task-id>` → read `.factory/<task-id>/state.md`, summarise.
 - `/factory resume <task-id>` → read `state.md`, continue from the recorded phase.
+- `/factory commit <task-id> [message]` → only Phase 7 (commit and push the finished changes).
 - `/factory <requirement>` → full run below.
 
 The artifact key is normally a task ticket from the primary touched repository branch, such as `CONTNM-180`.
@@ -176,8 +177,52 @@ contributor-visible effect, and say so.
 Launch `factory-reporter`. Show the user: status, overview, AC results, open items and the "User actions before merge"
 list, with a link to `.factory/<task-id>/REPORT.md`. Update `state.md` to `DONE`.
 
+## Phase 7 — Commit and push (only when the user asks)
+
+Never start this phase on your own, and never commit or push in any other phase. It runs after Phase 6, or alone as
+`/factory commit <task-id> [message]`.
+
+1. **Prepare.** Launch `factory-committer` in mode `prepare` with the task ID and the user's message, if any. It returns,
+   per repo, the branch, upstream, remote, changed files, a safety verdict and the proposed title. If it flags a repo
+   (secrets, build output, huge files, conflict markers), tell the user and leave that repo out unless they fix it.
+2. **Confirm per repo, and the git identity.** Ask the user with one AskUserQuestion form: one yes/no field per repo
+   (branch, number of files, what they are, and where it will be pushed named in plain words), the commit message, and
+   the commit author **name** and **email**. Prefill the identity from `.factory/git-identity.md` when it exists;
+   otherwise from the committer's report (the repo-local, then global `git config` values), and say where each value
+   came from. Also offer the **switch function** (a shell function in the user's `~/.bashrc` that prepares git
+   credentials, for example `GIT_CONT`) as a choice limited to the functions the committer found, plus "none — use the
+   credentials already configured". Never assume `GIT_CONT` exists: if the committer found no function, do not offer
+   one, and say that pushes use the credentials already configured for git. Repos on `main`, or with no upstream, say
+   so in the question. The user may decline any repo. Never commit a repo that was not confirmed.
+   - **Save the identity.** After the answers, write (create or overwrite) `.factory/git-identity.md` with the file
+     tools, in exactly this form, so the next run reuses it:
+     ```
+     # Git identity for factory commits (no secrets in this file)
+     name: <name>
+     email: <email>
+     switch-function: <function name or none>
+     ```
+     Reject an empty name, an email that is not `x@y.z`, a function name that is not `[A-Za-z_][A-Za-z0-9_]*`, and any
+     value with a newline or quote. Never ask for, accept or store a password, token or key in this file or in chat; if
+     the user offers one, decline and say how to sign in instead (`gh auth login`, SSH key, credential helper).
+3. **Message template.** Every commit title is `CONTNM-XXXX: {Message}`: the ticket key of the task, a colon, a space and
+   a short plain message (at most 100 characters in all, no trailing period). Use the user's message; if they gave
+   none, propose the requirement title. If the user's text is a template or lacks the prefix, complete it and show the
+   final title in the confirmation. Refuse a title that does not match `^CONTNM-[0-9]+: \S.*$`.
+4. **Execute.** Launch `factory-committer` in mode `execute` with the confirmed repos, the exact title and — if your
+   own environment requires one — the trailer line (for example `Co-authored-by: ...`). It reads the saved identity,
+   runs the saved switch function if one exists, sets the repo-local author, commits, pushes and verifies each repo. If
+   a push fails for authentication, tell the user how to sign in; do not ask for a token.
+5. **Report** per repo the commit hash, author, title and push result, any repo that failed (with git's own message),
+   and, when a switch function was used, any global git setting it changed (`GIT_CONT` unsets the global
+   `core.hooksPath`) and its token advice once. Record the result in `state.md` and apply its `## Knowledge updates`.
+   Committing the `.claude` repo happens only through this phase, with the user's confirmation like any other repo.
+
 ## Rules
 
+- Every commit the factory makes (Phase 7 only) has a title of the form `CONTNM-XXXX: {Message}`.
+- The commit author is the identity the user gave, saved in `.factory/git-identity.md`; never a hard-coded one.
+- Never print, log or store a git token (or the body of a switch function such as `GIT_CONT`).
 - Never fabricate an agent's result; if one is still running, say so.
 - Never tell the user something passed unless an agent's report shows it passed against the changed code.
 - If an agent fails or returns nothing usable, re-launch it once with a clearer prompt, then ask the user.

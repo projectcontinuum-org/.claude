@@ -84,6 +84,7 @@ requirements work. Any checks that depend on a missing tool are reported as `NOT
 | 4 | Frontend Expert | `factory-frontend-expert` | Senior review: workbench contracts, React/Theia patterns, accessibility, security, house rules | `08-frontend-review.md` | No |
 | 5 | Technical Writer | `factory-technical-writer` | Documents the verified feature on the `continuum-docs` site for the platform version it ships in (`docs/` = next; never snapshots a version) | pages in `continuum-docs`, `09-docs.md` | Docs only |
 | 6 | Reporter | `factory-reporter` | Writes the one-page report from the artifacts, checked against the real `git diff` | `REPORT.md` | No |
+| 7 (on request) | Committer | `factory-committer` | Commits and pushes the finished changes, one commit per repo you confirm, as the git name and email you give (saved in `.factory/git-identity.md`; an optional credentials function such as `GIT_CONT` is used only if it exists); every title is `CONTNM-XXXX: {Message}`; never force-pushes, never prints a token | `10-commit.md` | No |
 
 The coordinator is the `/factory` skill in your main conversation. It runs the gates, asks you every question,
 launches the agents (developers in parallel; testers and experts in parallel) and keeps `state.md`. Agents never
@@ -107,6 +108,8 @@ deliberately outside the `.claude` repository and not versioned, so run artifact
 | `05-` / `06-…-tests.md` | testers | AC → test → PASS / FAIL / NOT VERIFIED, how the stack ran |
 | `07-` / `08-…-review.md` | experts | findings by severity (BLOCKER / MAJOR / MINOR / NIT) and a verdict, per round |
 | `09-docs.md` | Technical Writer | target docs version, pages created/updated, docs build result |
+| `git-identity.md` (in `.factory/`, not per task) | Orchestrator | the commit author name and email you chose, and an optional credentials function name; reused by every later commit; never a secret |
+| `10-commit.md` | Committer | per repo: commit hash, author, title, push result (only when you asked for step 7) |
 | `REPORT.md` | Reporter | the final report |
 
 ### Rules every agent follows
@@ -144,6 +147,7 @@ branch, or the coordinator copies the files).
 | `/factory setup` | Checks and prepares this machine. Use it on a new machine or after installing tools. |
 | `/factory status <slug>` | Shows where a run stands: phase, task table, fix rounds. |
 | `/factory resume <slug>` | Continues a run after a break, a closed session or a question you left open. |
+| `/factory commit <slug> [message]` | Commits and pushes the finished changes: asks you for the git name and email (remembered in `.factory/git-identity.md`), asks you to confirm each repo and the message, then commits and pushes. Titles are always `CONTNM-XXXX: <message>`. |
 
 The slug is the short name the factory gives your feature, e.g. `schedule-run-history`. It shows at the start of
 the run and is the folder name under `.factory/`.
@@ -162,7 +166,10 @@ What you do during a run:
    or drop from scope. Reviewers' and testers' findings that need a product decision come to you during the rounds
    too.
 6. **Check the docs pages** the Technical Writer changed in `continuum-docs` (they are part of the same change).
-7. **Read `REPORT.md`, then commit and open PRs yourself.**
+7. **Read `REPORT.md`, then commit and open PRs yourself** — or ask the coordinator to do the commits: say
+   `/factory commit <task-id>`. It shows you each repo (branch, files, where it pushes), asks for the git name and email
+   to commit as (it remembers them in `.factory/git-identity.md`) and for your confirmation of every repo and the
+   message, then commits and pushes. Titles always look like `CONTNM-1234: <message>`.
 
 You can talk to the coordinator at any time, e.g. "skip browser tests for this one", "add an AC for empty
 lists", "stop after the plan", "pause the work", "hold the frontend until I say so". It updates
