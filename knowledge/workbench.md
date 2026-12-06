@@ -87,6 +87,30 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   two triggers of one schedule inside one second collide (wait >= 2 s). `yarn generate:api` works here through the repo's
   own `node_modules/.bin/openapi-generator-cli` (generator jar from Maven Central) even though the doctor reports a global
   `openapi-generator` as missing.
+- Fresh puppeteer browser against the compose workbench (verified 2026-12-06): Theia shows a workspace-trust modal over the
+  default workspace `/home/continuum/workspace` that swallows every click (a hidden `Custom` click then finds no From/To
+  field). `showRunsPanel` in `suites/ui/lib.mjs` answers it through `trustWorkspace`. The Runs tree folder rows merge a
+  single-child folder chain (`a:b/<runId>`); a name's folders are its `workflowUri` split on `/` only
+  (`src/common/WorkflowUriPath.ts`), so a colon in the first segment stays in the folder caption (scenario
+  `schedule-groups` `uri-colon`; a name starting with `/` would not exercise it). `Open in Editor` (`toFileUri` =
+  `new URI().withScheme(scheme).withPath(name)`) on `a:b/<runId>/colon.cwf` opens a tab with id
+  `shell-tab-continuum-workflow-editor:widget:file:///a%3Ab/<runId>/colon.cwf` (editor breadcrumb `a:b > <runId> > colon.cwf`);
+  the missing file raises a page error `EntryNotFound ... ENOENT ... open 'a:b/<runId>/colon.cwf'` (leading `/` dropped, the
+  single-letter `a:` looks like a drive letter to the path layer; NOT VERIFIED as the cause); a normal name gives `open '/systest/...'`.
+  The workbench build keeps no `console.log` output (the opener's `canHandle`/`create widgett` logs never reach the page console).
+- Runs-tree folder id collision (found 2026-12-06 browser round 2; FIXED in source by the pure `common/WorkflowFolderTree.ts`,
+  ids `folder:<full path from the root>`; BROWSER-VERIFIED 2026-12-06 round 3 on the rebuilt image, `uri-colon`: `folder:systest/<id>`
+  and `folder:a:b/<id>` are distinct, both expand to their workflows and runs). The row's tree id is in `data-node-id` on the
+  expansion toggle (folders/workflows/groups) and in `id` on the caption `.theia-TreeNodeSegmentGrow`.
+- Runs-tree "Load more…" for the workflow list (FR-7.1, fixed in source; BROWSER-VERIFIED 2026-12-06 round 4): the sorted distinct-URI
+  pages split folders, so the tree is rebuilt from ALL URIs loaded so far (`WorkflowTreeReload.ts` `appendUniqueUris` /
+  `carryTreeState`; expanded/selected carried by id; a NEW parent folder that a later page adds starts collapsed, so an old open folder
+  is hidden until that parent is opened). Suite: `schedule-groups` `workflows` lays out `<runId>/sub-a/wf-00..10` + `sub-b/wf-11..20`
+  (any 11 sorted URIs cross a page boundary) and checks unique ids, open folders kept, Refresh / page-size change reload from page 0.
+- Runs-tree rendering pitfall (verified round 3): the tree widget renders only rows near the viewport (53 of 54 rows at 1000 px,
+  scroll container = the `overflow-y:auto` ancestor of the rows), so with >~50 rows loaded the root "Load more..." is not in the
+  DOM until the tree is scrolled down; a long-lived stack (400+ workflows in 24 h = 9 pages of 50) needs that. Use
+  `scrollTreeToEnd` in `suites/ui/lib.mjs` (it picks the first VISIBLE `.theia-TreeNode`, hidden panels hold other trees).
 - Runs-tree "Load more..." defect (found 2026-12-06, code unchanged since CONTNM-167; FIXED in the workbench source the same
   day and BROWSER-VERIFIED on the rebuilt image: group paging, and the root list requests page 1, 2, 3, ... once each): `WorkflowRunsTree.loadMore` assigned `parent.children` and
   called `fireChanged()`. Cause (read in `@theia/core` `tree.js` / `tree-widget.js` / `tree-iterator.js`): the widget
@@ -99,14 +123,20 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   reload page 0. The toolbar page size also pages the workflow list; `schedule-groups` `paging` narrows the toolbar with
   the Custom From/To fields (set the `datetime-local` input through the native value setter plus an `input` event) so the
   scenario's workflow stays on page 1.
-- Open (MINOR, cosmetic, found 2026-12-06 once "Load more..." worked): the root workflow list does not merge folders
-  across pages (each page collapses single-child folder chains on its own, so one folder gets different ids on different
-  pages and `mergeFolderChildren` misses it); e.g. `systest` and `systest/<runId>` appear as separate rows. No workflow is
-  lost. Open (MINOR): the schedule label is sanitised to letters/digits silently; the dialog no longer shows a hint of what
+- Fixed and browser-verified (2026-12-06, item 6 round 4: split folder across pages, unique node ids, open folders stay open, refresh and page-size change reload from page 0): the root workflow list used to merge pages by top-level id, so a folder split by
+  a page boundary (the API sorts URIs) was a second top-level row, and with full-path ids it even got the id of a nested
+  folder. `WorkflowRunsTree` now keeps every loaded URI (`loadedWorkflowUris`, reset by `loadWorkflowTree(root, 0)`, which
+  every root reload goes through: refresh, time filter, page size; a generation counter drops a "Load more" that was loading
+  during a reload) and "Load more" rebuilds `workflowFolderTree(allUris)` into the root with one `setChildren`, carrying the
+  expanded and selected flags by node id (`common/WorkflowTreeReload.ts`: `appendUniqueUris`, `carryTreeState`; Theia's
+  `onNodeRefreshed` then refreshes the expanded children, so an expanded workflow reloads its groups and its expanded groups
+  collapse). `mergeFolderChildren` is gone. A failed "Load more" leaves the tree and its "Load more" row unchanged.
+  Open (MINOR): the schedule label is sanitised to letters/digits silently; the dialog no longer shows a hint of what
   will be stored (a label `a-b 1` is saved as `ab1`).
 - `runGroupFilter` wraps the toolbar time fragment in parentheses (`...;(updatedAt>=...;updatedAt<=...)`): RSQL `,` is OR
   and binds weaker than `;`. Probed 2026-12-06: the api-server accepts the parenthesised group (200).
-- Open minor defect (seen 2026-12-06 once root "Load more..." works): each workflow page builds its own folder tree, and a
+- Was an open minor defect (seen 2026-12-06 once root "Load more..." works; FIXED in source, see the note above, browser run
+  pending): each workflow page built its own folder tree, and a
   single-child folder chain is collapsed per page, so the same logical folder gets different ids on different pages and is
   not merged: at page size 10 over the 24 h window the root showed `.ui-test-tmp` and the sibling row
   `home/continuum/workspace/.ui-test-tmp/systest-…` (should be nested), `systest` plus separate `systest/<runId>` rows. The

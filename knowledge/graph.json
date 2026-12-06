@@ -743,6 +743,13 @@
       "label": "NodeDocsOpen.ts: pure open parameters of a docs panel (nodeDocsOpenParams, nodeDocsWidgetParams, nodeIdOfDocsUri); the tree passes the node name, the handler turns it into widget options; no Theia imports so the tree-to-title chain has specs",
       "path": "continuum-workbench/workflow-editor-extension/src/common/NodeDocsOpen.ts",
       "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-folder-tree",
+      "type": "module",
+      "label": "Runs tree folder layout, pure: WorkflowUriPath.ts (split a workflow name on / only), WorkflowFolderTree.ts (workflowFolderTree(uris) -> entries, chains collapsed, folder id = folder:<full path>), WorkflowTreeReload.ts (appendUniqueUris, carryTreeState by id); WorkflowRunsTree rebuilds the whole root from all loaded URIs on 'Load more'",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/WorkflowFolderTree.ts",
+      "doc": "workbench.md"
     }
   ],
   "edges": [
@@ -1667,6 +1674,11 @@
     },
     {
       "from": "workbench-node-docs-title",
+      "to": "workbench",
+      "type": "part-of"
+    },
+    {
+      "from": "workbench-workflow-folder-tree",
       "to": "workbench",
       "type": "part-of"
     }

@@ -15,6 +15,8 @@ Shell: bash; source `~/.bashrc`/`~/.bash_profile` per the factory shell rules.
 
 ## Gotchas
 
+- Recipe (checking what a spec pins): after `yarn test` compiles the extension specs, edit the compiled JS (copy it first) to drop one behaviour (e.g. never set `expanded`, drop the loaded-URI list) and re-run the spec; the specs that fail are the ones that pin it. Done in the item-6 re-review for `WorkflowTreeReload`.
+
 - `continuum-platform-core/release_notes/RELEASE_NOTES_v0.0.23.md` groups the commons details under bold top-level bullets with indented sub-bullets (`- **Flow variables.**`, `- **Loops (CONTNM-180).**`). Insert a new top-level bullet between groups, never inside one, or the following sub-bullets render under it. "What's Changed" lines carry the `CONTNM-<n>:` ticket prefix.
 - Named-argument names for common test calls (verified by compiling, 2026-12-03): mockito-kotlin `verify(mock = m, mode = times(numInvocations = 2))`, `whenever(methodCall = ...)`; `kotlin.test` `assertEquals(expected =, actual =)`, `assertNotEquals(illegal =, actual =)`, `assertTrue/False(actual =, message =)`; stdlib `Regex(pattern =)`, `Regex.escape(literal =)`, `String.matches(regex =)`, `String.contains(other =)` / `(char =)`, `List.contains(element =)`, `Map.getValue(key =)`, `removePrefix(prefix =)`. JUnit `Assertions.*`, mockk `every { }` matchers and `java.nio.file.Path.startsWith` are Java/DSL calls and stay positional.
 
