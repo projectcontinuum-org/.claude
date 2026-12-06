@@ -449,8 +449,14 @@
     {
       "id": "node-outputs-ui-suite",
       "type": "file",
-      "label": "suites/ui/node-outputs.mjs (CONTNM-182 browser: Node Outputs dialog read by workflow id; editor/tree/scheduled)",
+      "label": "suites/ui/node-outputs.mjs (CONTNM-182 browser: Node Outputs dialog read by workflow id; editor/tree/scheduled; opens the scheduled run under its schedule's group)",
       "path": "continuum-system-tests/suites/ui/node-outputs.mjs"
+    },
+    {
+      "id": "system-tests-ui-schedule-groups",
+      "type": "file",
+      "label": "suites/ui/schedule-groups.mjs (create/manage/groups/paging; written 2026-12-06, NOT run live) with platform-api.mjs; Runs-tree helpers (waitFor, visibleRows, clickRow, showRunsPanel, expandRunFolder, MANUAL_GROUP_LABEL) live in suites/ui/lib.mjs",
+      "path": "continuum-system-tests/suites/ui/schedule-groups.mjs"
     },
     {
       "id": "node-id-rule",
@@ -696,6 +702,27 @@
       "label": "WORKFLOW_SUPPORTED_VERSION_MIN/MAX (1) in lib/util.js, MAX set by renameWorkflow/workflowOf; withRawVersion writes raw version tokens; workflow.js checks strict integer tokens (npm test 133 pass, npm run check and k6 inspect pass; live k6 not run by request)",
       "path": "continuum-system-tests/lib/util.js",
       "doc": "architecture.md"
+    },
+    {
+      "id": "workbench-schedule-run-grouping",
+      "type": "concept",
+      "label": "Schedule grouping: dialog stores label as schedule name + real path as snapshot name (ScheduleRequest.ts); schedules of a workflow found by IWorkflowSchedule.workflowName (ScheduleOwnership.ts); Runs tree groups runs by scheduleId (RunGroups.ts filters, RunGroupLoading.ts failure rules), manual group '(manual / deleted schedules)'. No parsing of names; no fallback for old {path}/{label}.schedule data. workflow_runs.schedule_id is ON DELETE SET NULL",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/RunGroups.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-schedule-ownership",
+      "type": "module",
+      "label": "ScheduleOwnership.ts: isScheduleOfWorkflow / schedulesOfWorkflow, plain equality of the schedule's workflow name and the workflow path; shared by the Schedule dialog list, Pause/Resume all and the Runs tree",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/ScheduleOwnership.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-run-groups",
+      "type": "module",
+      "label": "RunGroups.ts (RunGroup kinds, labels, order, runGroupFilter RSQL) and RunGroupLoading.ts (loadRunGroups with injected RunGroupSource; schedule-list and group-query failure rules)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/RunGroupLoading.ts",
+      "doc": "workbench.md"
     }
   ],
   "edges": [
@@ -1213,6 +1240,16 @@
       "type": "uses"
     },
     {
+      "from": "system-tests-ui-schedule-groups",
+      "to": "ui-suites-lib",
+      "type": "uses"
+    },
+    {
+      "from": "system-tests-ui-schedule-groups",
+      "to": "workbench-schedule-run-grouping",
+      "type": "tests"
+    },
+    {
       "from": "node-outputs-ui-suite",
       "to": "workbench-data-service",
       "type": "tests"
@@ -1581,6 +1618,26 @@
       "to": "commons-workflow-format-version",
       "type": "mirrors",
       "via": "system tests send the version the platform accepts (both 1)"
+    },
+    {
+      "from": "workbench-schedule-run-grouping",
+      "to": "workbench",
+      "type": "part-of"
+    },
+    {
+      "from": "workbench-schedule-ownership",
+      "to": "workbench",
+      "type": "part-of"
+    },
+    {
+      "from": "workbench-run-groups",
+      "to": "workbench",
+      "type": "part-of"
+    },
+    {
+      "from": "workbench-run-groups",
+      "to": "workbench-schedule-ownership",
+      "type": "uses"
     }
   ]
 }

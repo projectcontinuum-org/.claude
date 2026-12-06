@@ -53,11 +53,70 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   explanatory detail; missing structured values never trigger count extraction from message wording. The generated
   `workflow-editor-extension/src/generated/api-server/models/node-data.ts` is regenerated with `yarn generate:api`,
   never hand-edited.
-- Schedule round-trip (MINOR, not yet fixed): the workbench encodes `{workflowName}/{scheduleName}.schedule` as the
-  stored schedule `name` and parses it back in `WorkflowRunsTree.splitScheduleUri`,
-  `ScheduleWorkflowDialog.refreshSchedules` and `WorkflowRunsCommandContribution.toggleAllSchedules`; each schedule
-  response already carries `continuumWorkflowModel.name` (the workflow path), which could be used instead of parsing
-  the name the workbench itself encoded.
+- Schedule grouping (CONTNM-191, built 2026-12-06 on workbench branch CONTNM-191, uncommitted; specs + tsc verified,
+  browser NOT VERIFIED): the dialog sends `buildCreateScheduleRequest` (`src/common/ScheduleRequest.ts`): label as
+  schedule `name` (letters/digits only, `ScheduleLabel.ts`), real workflow path as `continuumWorkflowModel.name`, so a
+  scheduled run's `workflowUri` (`WorkflowStatusReporter.kt:96` = `workflow.name`) is the plain path like a manual run's.
+  `toSchedule` exposes `IWorkflowSchedule.workflowName` (= `continuumWorkflowModel.name`); `IWorkflowRunItem.scheduleId`
+  is new. `ScheduleOwnership.ts` (`isScheduleOfWorkflow`/`schedulesOfWorkflow`, plain `===`) is the one rule for the
+  dialog list, `WorkflowRunsCommandContribution.toggleAllSchedules` and the tree. Tree: `RunGroups.ts` (`RunGroup` =
+  manual | schedule | scheduled-unlabelled, `runGroupFilter`, order: label case-insensitive then id, manual last, node id
+  `schedule:<workflowUri>:<scheduleId|manual|scheduled>`), `RunGroupLoading.ts` (`loadRunGroups(source, workflowPath)`,
+  I/O injected as `RunGroupSource`; time filter and page size live in the source closure), `WorkflowRunsService.getRunsByGroup`.
+  Failure rules: schedule list fails -> logged, groups = manual + `(scheduled runs)` (`scheduleId=isnotnull=true`); a
+  failing group query drops only that group; empty groups hidden. Manual group caption `(manual / deleted schedules)`.
+  `ScheduleNode` holds `group: RunGroup`; "Load more" takes the workflow from `parent.parent` (the `WorkflowNode`), never
+  from an id string. `WorkflowRunsTree` injects `WorkflowScheduleService` (bound in the tree container if unbound). No
+  fallback for old `<path>/<label>.schedule` data (pre-1.0 policy). Pitfall: `workflow_runs.schedule_id` is
+  `REFERENCES workflow_schedules ON DELETE SET NULL` (`schema.sql:26`), so runs of a deleted schedule fall into the
+  manual group. The backend's own OpenAPI texts still advertise the old encoding until the platform docs task lands, and
+  `src/generated/api-server/models/create-workflow-schedule-request.ts` carries that comment until the client is regenerated.
+- Run filters on `GET /api/v1/workflow-runs` (verified live 2026-12-05/06 on the local api-server, read-only): manual runs
+  need `scheduleId=isnull=true` (27/27 of a tenant's manual runs); `scheduleId==null` and `scheduleId!=null` are
+  400 (value of the wrong type); `scheduleId==<uuid>`, `=in=`, `=out=`, `=isnotnull=true` are accepted (200);
+  `=out=(...)` excludes null rows (SQL NOT IN). The quoted form `scheduleId=="<uuid>"` (what `runGroupFilter` sends,
+  through `rsqlComparison`) is also 200, alone and combined as `workflowUri=="a/b.cwf";scheduleId=isnull=true`
+  (probed 2026-12-06 with `x-continuum-user-id: anonymous`); against a real scheduled run it is still unproven here.
+- Pitfalls: the UI suites that click the Runs-tree group caption (`loops-dialog.mjs` `openStoredLoopRun`, `node-outputs.mjs`
+  `tree`/`scheduled`) now use `MANUAL_GROUP_LABEL` from `suites/ui/lib.mjs` (`(manual / deleted schedules)`; updated
+  2026-12-06, not yet run live), and the Runs-tree navigation helpers (`showRunsPanel`, `expandRunFolder(page, runId)`,
+  `clickRow`, `visibleRows`, `waitFor`) live in `lib.mjs`; the new `schedule-groups.mjs` relies on MUI/Theia selectors (no
+  test ids) such as `button[aria-label="schedule workflow options"]`, `.workflow-runs-toolbar` select and
+  `button[aria-label="Refresh"]`, Lumino `.lm-Menu-item` for the right-click menu (all verified live 2026-12-06 against the
+  rebuilt :3002 image: 22/23 `schedule-groups` checks pass; the one failure is the product defect below); scheduled run ids are `<scheduleId>-<RFC 3339 seconds>`, so
+  two triggers of one schedule inside one second collide (wait >= 2 s). `yarn generate:api` works here through the repo's
+  own `node_modules/.bin/openapi-generator-cli` (generator jar from Maven Central) even though the doctor reports a global
+  `openapi-generator` as missing.
+- Runs-tree "Load more..." defect (found 2026-12-06, code unchanged since CONTNM-167; FIXED in the workbench source the same
+  day and BROWSER-VERIFIED on the rebuilt image: group paging, and the root list requests page 1, 2, 3, ... once each): `WorkflowRunsTree.loadMore` assigned `parent.children` and
+  called `fireChanged()`. Cause (read in `@theia/core` `tree.js` / `tree-widget.js` / `tree-iterator.js`): the widget
+  builds its rows with `TopDownTreeIterator` (`pruneSiblings`), which steps through each node's `nextSibling`; direct
+  assignment never linked the new nodes, left the old last run pointing at the removed "Load more" row and did not
+  register the new nodes in `tree.nodes`, so the view stayed on the old rows (collapse + re-expand worked because
+  `resolveChildren` then went through `setChildren`). Fix: `loadMore` passes the merged children to `this.setChildren`
+  (it re-links siblings/parents recursively and fires the change); page merging is the pure `common/PageAppend.ts`
+  (`appendPage`, drops the clicked row, skips ids already shown). Do NOT use `refresh(parent)` for the root: it would
+  reload page 0. The toolbar page size also pages the workflow list; `schedule-groups` `paging` narrows the toolbar with
+  the Custom From/To fields (set the `datetime-local` input through the native value setter plus an `input` event) so the
+  scenario's workflow stays on page 1.
+- Open (MINOR, cosmetic, found 2026-12-06 once "Load more..." worked): the root workflow list does not merge folders
+  across pages (each page collapses single-child folder chains on its own, so one folder gets different ids on different
+  pages and `mergeFolderChildren` misses it); e.g. `systest` and `systest/<runId>` appear as separate rows. No workflow is
+  lost. Open (MINOR): the schedule label is sanitised to letters/digits silently; the dialog no longer shows a hint of what
+  will be stored (a label `a-b 1` is saved as `ab1`).
+- `runGroupFilter` wraps the toolbar time fragment in parentheses (`...;(updatedAt>=...;updatedAt<=...)`): RSQL `,` is OR
+  and binds weaker than `;`. Probed 2026-12-06: the api-server accepts the parenthesised group (200).
+- Open minor defect (seen 2026-12-06 once root "Load more..." works): each workflow page builds its own folder tree, and a
+  single-child folder chain is collapsed per page, so the same logical folder gets different ids on different pages and is
+  not merged: at page size 10 over the 24 h window the root showed `.ui-test-tmp` and the sibling row
+  `home/continuum/workspace/.ui-test-tmp/systest-…` (should be nested), `systest` plus separate `systest/<runId>` rows. The
+  workflows are all reachable, only the folders are duplicated. Suites cope in `lib.mjs` `expandRunFolder` (expands every
+  collapsed `systest` row, clicks the root "Load more..." until the run folder shows).
+- The Runs tree renders only the rows in view: scenarios that read a long tree (a stack that ran the suites has dozens of
+  `systest/<runId>` folders and more than 50 workflows per day) use `launch({ height: 2000 })` and
+  `showOnlyRunsSince` (Custom From/To) to keep the tree short.
+- Suite pitfalls: MUI buttons are upper-cased by CSS, so `innerText` is `SCHEDULE WORKFLOW` (match case-insensitively);
+  a `RegExp` passed into `page.evaluate` as `.source` loses its flags.
 - `generated/` — OpenAPI clients (never hand-edit).
 - Loop visuals: members get a loop badge and the parent's colour; nested loops use distinct subtle colours per depth.
   The condition editor and `common/FlowVariables.ts` mirror do not yet know about `iteration` (open gap).
