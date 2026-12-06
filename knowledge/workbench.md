@@ -118,6 +118,16 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
 - Suite pitfalls: MUI buttons are upper-cased by CSS, so `innerText` is `SCHEDULE WORKFLOW` (match case-insensitively);
   a `RegExp` passed into `page.evaluate` as `.source` loses its flags.
 - `generated/` — OpenAPI clients (never hand-edit).
+- Node Docs tab title: `NodeDocsWidget.updateTitle` uses `nodeDocsTitleLabel(nodeId, displayName)` (`src/common/NodeDocsTitle.ts`):
+  `Docs: <display name>`, or `Docs: <whole node id>` when the name is missing/blank; the caption stays the full node id. The
+  only opener, `NodeExplorerTreeWidget.openNodeDocumentation`, passes the leaf's `node.name` via `nodeDocsOpenParams` (pure `src/common/NodeDocsOpen.ts`, with `nodeDocsWidgetParams` and `nodeIdOfDocsUri`; no Theia imports, so tree -> widget options -> title is covered by `NodeDocsOpen.spec.ts`) (registry
+  `NodeExplorerItem.name`) as the `displayName` open option (`NodeDocsOpenerOptions` -> `NodeDocsWidgetOptions`, also
+  through `showNode` for the reused preview tab). Never derive the label by cutting the id at a `.` (it used to give
+  `TextNormalizerNodeModel`). `NodeExplorerTreeSearch.getParentPaths` still splits the tree's own `category/sub/node` path
+  ids on `/` (ids the frontend builds itself in `NodeExplorerTree.toTreeNode`), not a backend id.
+  Pitfall (frontend review): `NodeDocsWidgetFactory` caches widgets by URI, but Theia's `WidgetManager` keys on the full
+  serialised widget options, so any new option such as `displayName` becomes part of the cache key; keep such options a
+  pure function of the node.
 - Loop visuals: members get a loop badge and the parent's colour; nested loops use distinct subtle colours per depth.
   The condition editor and `common/FlowVariables.ts` mirror do not yet know about `iteration` (open gap).
 
@@ -203,3 +213,4 @@ Release notes: `continuum-workbench/release_notes/RELEASE_NOTES_v0.0.16.md` (kno
 - In the codespace (verified 2026-12-03) `yarn generate:api` works out of the box with the `@openapitools/openapi-generator-cli` devDependency: its 7.27.0 jar is already cached in `node_modules/@openapitools/openapi-generator-cli/versions/`, so no download is needed. The doctor's "openapi-generator: missing" only means no global executable; it does not block regeneration.
 - Offline drift check: generate into a temp dir with the script's flags (`-g typescript-axios`, `supportsES6=true,withSeparateModelsAndApi=true,apiPackage=api,modelPackage=models,useSingleRequestParameter=true`), then `diff -rq -x .openapi-generator` against `workflow-editor-extension/src/generated/<name>`.
 - The viewer's workflow id comes from two openers: `WorkflowEditorWidget` (after Run) and the run double-click in `WorkflowRunsWidget`; both set `execution.workflowId` and `execution.id` to the same value.
+- Node Docs tab in the browser (verified 2026-12-06, CONTNM-191 item 5): the title shows `Docs: <display name>`. A bottom-panel tab is `li#shell-tab-continuum-node-docs:widget:continuum-node-docs://<lower-cased node id>` with class `lm-TabBar-tab` (this Theia has no `p-TabBar-*`); it has **no `title` attribute**: the caption (full node id) appears as a `div.theia-hover` tooltip when the real mouse hovers the tab. The Node Explorer info icon shows only on row hover. A fresh headless browser shows the workspace-trust dialog first. Pitfall (fixed in CONTNM-191, browser-verified 2026-12-06 round 2: double-click pins, preview label computed `font-style: italic`, pinned `normal`, next node opens a second tab): Theia 1.74 Lumino tab classes are `lm-TabBar-*`; `NodeDocsOpenHandler.setupTabDoubleClick` and `continuum-overrides.css` used `p-TabBar-tab`, so a double-click never pinned a preview tab and previews were not italic. Check the served bundle (`docker exec continuum-workbench grep -o "closest(.[^)]*TabBar-tab.)" /app/lib/frontend/workflow-editor-extension_lib_browser_WorkflowEditorExtentionModule_js.js`) to confirm a rebuild finished before blaming a failing check. Still stale: `icons/fa-import.css:16` (`.p-TabBar-tabIcon`, workflow tab icon padding only). Suite: `continuum-system-tests/suites/ui/node-docs.mjs`. Puppeteer `mouse.click` takes `count: 2` for a double click (`clickCount` is ignored).

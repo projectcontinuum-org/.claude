@@ -729,6 +729,20 @@
       "label": "RunGroups.ts (RunGroup kinds, labels, order, runGroupFilter RSQL) and RunGroupLoading.ts (loadRunGroups with injected RunGroupSource; schedule-list and group-query failure rules)",
       "path": "continuum-workbench/workflow-editor-extension/src/common/RunGroupLoading.ts",
       "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-docs-title",
+      "type": "module",
+      "label": "NodeDocsTitle.ts nodeDocsTitleLabel(nodeId, displayName): Node Docs tab title is the registry display name, else the whole node id (never split)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/NodeDocsTitle.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-docs-open",
+      "type": "module",
+      "label": "NodeDocsOpen.ts: pure open parameters of a docs panel (nodeDocsOpenParams, nodeDocsWidgetParams, nodeIdOfDocsUri); the tree passes the node name, the handler turns it into widget options; no Theia imports so the tree-to-title chain has specs",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/NodeDocsOpen.ts",
+      "doc": "workbench.md"
     }
   ],
   "edges": [
@@ -1650,6 +1664,11 @@
       "from": "workbench-run-groups",
       "to": "workbench-schedule-ownership",
       "type": "uses"
+    },
+    {
+      "from": "workbench-node-docs-title",
+      "to": "workbench",
+      "type": "part-of"
     }
   ]
 }
