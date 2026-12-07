@@ -240,7 +240,16 @@
       "id": "viewer-widget",
       "type": "file",
       "label": "WorkflowViewerWidget.tsx",
-      "path": "continuum-workbench/workflow-editor-extension/src/browser/widgets/workflow-viewer/WorkflowViewerWidget.tsx"
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/widgets/workflow-viewer/WorkflowViewerWidget.tsx",
+      "doc": "workbench.md",
+      "note": "after Terminate it sets no status itself: live MQTT update first, else awaitFinalStatus polls GET /workflow-runs/{id} (2 s, 30 s) and shows the recorded status"
+    },
+    {
+      "id": "workbench-await-final-status",
+      "type": "module",
+      "label": "AwaitFinalStatus.ts: pure injectable awaitFinalStatus poll + the single TERMINAL_STATUSES/isTerminalStatus (used by WorkflowViewer.tsx and the widget)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/AwaitFinalStatus.ts",
+      "doc": "workbench.md"
     },
     {
       "id": "factory",
@@ -457,6 +466,12 @@
       "type": "file",
       "label": "suites/ui/node-outputs.mjs (CONTNM-182 browser: Node Outputs dialog read by workflow id; editor/tree/scheduled; opens the scheduled run under its schedule's group)",
       "path": "continuum-system-tests/suites/ui/node-outputs.mjs"
+    },
+    {
+      "id": "system-tests-ui-terminate-status",
+      "type": "file",
+      "label": "suites/ui/terminate-status.mjs (viewer status after Terminate: live, stuck, stuck-readback, stuck-cancel, grace, again, refused-second, refused, closed, unreported; browser-side switches: WebSocket /mqtt blocked via evaluateOnNewDocument, flags.failRunReads / failTerminate in lib.mjs)",
+      "path": "continuum-system-tests/suites/ui/terminate-status.mjs"
     },
     {
       "id": "system-tests-ui-schedule-groups",
@@ -847,6 +862,11 @@
       "from": "viewer-widget",
       "to": "workflow-viewer",
       "type": "renders"
+    },
+    {
+      "from": "viewer-widget",
+      "to": "workbench-await-final-status",
+      "type": "uses"
     },
     {
       "from": "workbench-core-types",
@@ -1681,6 +1701,11 @@
       "from": "workbench-workflow-folder-tree",
       "to": "workbench",
       "type": "part-of"
+    },
+    {
+      "from": "system-tests-ui-terminate-status",
+      "to": "workbench-await-final-status",
+      "type": "tests"
     }
   ]
 }

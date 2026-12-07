@@ -301,7 +301,9 @@ orchestration WorkflowStatusReporter.publishUpdate ──Kafka──> message-br
   per-run events are ordered (Kafka key = workflow id). `ContinuumNodeActivityHeartbeat` was deleted (CONTNM-182).
 - Verified 2026-12-01: after `notifyCancelling`/`notifyTerminating` the orchestrator pins every later event to that
   terminal status (`WorkflowStatusReporter.pinTerminalStatus`, `effectiveStatus`), so a run's own events after a stop
-  never carry a different status. The api-server runs `schema.sql` on every start (`spring.sql.init.mode: always`) and
+  never carry a different status; this includes `FINISHED`/`FAILED` from `publishCompletion()`, so a run that finishes
+  inside the 5 s terminate grace window is reported `TERMINATED` (the OpenAPI terminate text says such a run keeps its
+  status: platform-docs question, not changed; item 7, 2026-12-06). The api-server runs `schema.sql` on every start (`spring.sql.init.mode: always`) and
   `ddl-auto: none`. `continuum-system-tests` uses `runId`/`RUN_ID`/`newRunId` for the *test-run* prefix
   (`systest-<runId>`), unrelated to Temporal's run id; since CONTNM-182 nothing there carries a Temporal run id.
 

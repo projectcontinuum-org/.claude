@@ -13,7 +13,29 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   green ≤50 %, yellow >50 %, red >80 %), `HistoryGauge.tsx`.
 - `browser/widgets/workflow-viewer/WorkflowViewerWidget.tsx` — Theia widget; subscribes to live updates
   (`ExecutionService.watch`) and passes status/outputs/history counts down; for stored runs fetches via
-  `WorkflowRunsService`.
+  `WorkflowRunsService`. After Terminate it sets NO status itself: it shows the status the platform reports (the live
+  update first; the platform pins every update after the terminate signal to `TERMINATED`, so a run that finishes inside
+  the 5 s grace window shows `TERMINATED`) and, as fallback for a stuck run that publishes nothing, polls `getRunById`
+  via `common/AwaitFinalStatus.ts` (`awaitFinalStatus`, 2 s / 30 s; stops on dispose, a final live status, or a newer
+  read-back) and shows the recorded status. The `readbackToken` is taken (`++`) ONLY after a terminate call was
+  accepted, right before the poll starts; Cancel and a refused Terminate must not touch it (a stuck run would stay
+  RUNNING). When the poll ends with no final status and is not superseded, one warn toast is shown. The rule for
+  applying a result is the pure `readbackOutcome`/`isReadbackSettled` in the same module (specs). The module also
+  holds the one `TERMINAL_STATUSES`/`isTerminalStatus` (CONTNM-191, 2026-12-06). Browser-verified 2026-12-06 (suite
+  `terminate-status.mjs`, 52/52 with the rerun of `again`): the viewer's toolbar status is an ICON in
+  `.react-flow__panel.top.right` of the widget `[id^="continuum-workflow-viewer:widget"]` (spinner = RUNNING, MUI
+  `PowerSettingsNewIcon` = TERMINATED, `CancelIcon`, `ChecklistRtlSharpIcon`, `ClearSharpIcon`), the Cancel/Terminate
+  buttons (`.react-flow__panel.bottom.center`, label text upper-cased by CSS) are shown until the status is final. A
+  healthy loop is TERMINATED in the viewer ~0.1-0.2 s after the click (live update); a stuck self-starving run is
+  stopped by the api-server 5.0 s after the click and the platform's LIVE update then turns the toolbar (4.9 s), the
+  poll having read RUNNING at 0/2/4 s and stopping without another read; only with the live channel down (WebSocket to
+  `/mqtt` failing) the read-back shows it, at the first read after the record is final (6.1 s). Platform answers:
+  Terminate of a run the api-server already stopped ~5 s earlier is a timing race: 204 (accepted again; a second
+  read-back replaces the first) or 404 (Temporal workflow already closed) — both seen in repeated runs; Terminate/Cancel
+  of a FINISHED run is 404 "Workflow not found". Theia shows a notification in the toast stack AND the centre list (two
+  DOM elements per toast) and shows an identical open message only once. The error toast text is built by
+  `common/FailureToast.ts` `failureToastText` and reads "Failed to terminate workflow: 404" once (a real 404 has no
+  status text; a browser-simulated one reads "404 Not Found"); verified in the browser (the doubled prefix is fixed).
 - `common/` — pure, unit-tested TS (node:test via `tsconfig.test.json`, which only includes `src/common`): loop topology,
   per-depth loop colours/presentation, carried variables, condition query/validation, `HistoryUsage`, `HttpReply`.
   `NodeOutputAddress.ts` — see below (it no longer extracts ids from the storage path). Put testable logic here, keep
