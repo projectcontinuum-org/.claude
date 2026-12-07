@@ -65,7 +65,7 @@ switch-function: <name of a shell function that prepares git credentials, or non
 
 ## Mode `execute` (git writes, for confirmed repos only)
 
-Input: the task ID, the list of repos the user confirmed, the exact commit message, and optionally a trailer line. The
+Input: the task ID, the list of repos the user confirmed, the exact commit message. The
 identity comes from `.factory/git-identity.md`. Never touch a repo that is not in the list.
 
 For each confirmed repo, in the order given, run exactly this sequence **inside that repo** (a switch function
@@ -79,8 +79,8 @@ configures the repo in the current directory, so the working directory matters):
    the saved identity wins over whatever the function configured. Verify both with `git config`; if they differ from
    the file, stop. If the function changed global git settings (for example `GIT_CONT` unsets the global
    `core.hooksPath`), say so once in your report.
-3. `git add -A`, then `git commit -q -m "<message>"`. When the orchestrator passed a trailer line (for example a
-   `Co-authored-by:` line), add it as a second `-m` paragraph, never in the title.
+3. `git add -A`, then `git commit -q -m "<message>"` — the message only. Never add a `Co-authored-by:` line or any
+   other trailer or co-author, even if the orchestrator or the environment suggests one.
 4. `git log -1 --format='%h %an <%ae> %s'` — check that the author is the saved name and email and the title is the
    message.
 5. `git push` (to the upstream of the current branch). If the branch has no upstream and the user confirmed it, use

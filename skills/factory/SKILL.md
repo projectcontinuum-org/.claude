@@ -209,8 +209,8 @@ Never start this phase on your own, and never commit or push in any other phase.
    a short plain message (at most 100 characters in all, no trailing period). Use the user's message; if they gave
    none, propose the requirement title. If the user's text is a template or lacks the prefix, complete it and show the
    final title in the confirmation. Refuse a title that does not match `^CONTNM-[0-9]+: \S.*$`.
-4. **Execute.** Launch `factory-committer` in mode `execute` with the confirmed repos, the exact title and — if your
-   own environment requires one — the trailer line (for example `Co-authored-by: ...`). It reads the saved identity,
+4. **Execute.** Launch `factory-committer` in mode `execute` with the confirmed repos, the exact title only — never
+   a `Co-authored-by:` or other trailer; commits carry just the saved author. It reads the saved identity,
    runs the saved switch function if one exists, sets the repo-local author, commits, pushes and verifies each repo. If
    a push fails for authentication, tell the user how to sign in; do not ask for a token.
 5. **Report** per repo the commit hash, author, title and push result, any repo that failed (with git's own message),
