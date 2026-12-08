@@ -842,6 +842,12 @@
       "label": "docs: Partial runs (endpoint, strict reusable-cache and source-port rules, NOT_REQUESTED, same-owner output reads; next/0.0.23)",
       "path": "continuum-docs/docs/architecture/partial-runs.md",
       "doc": "architecture.md"
+    },
+    {
+      "id": "commit-push-conventions",
+      "type": "concept",
+      "label": "Commit and push conventions: CONTNM-<n> branches in the code repos, docs on platform/<version>, .claude on main; gh credential helper and GH_TOKEN precedence",
+      "path": ".claude/knowledge/dev-environment.md"
     }
   ],
   "edges": [
@@ -1918,6 +1924,11 @@
       "from": "node-output-service",
       "to": "node-output-reference-resolver",
       "type": "uses"
+    },
+    {
+      "from": "factory-committer",
+      "to": "commit-push-conventions",
+      "type": "follows"
     }
   ]
 }
