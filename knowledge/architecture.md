@@ -250,7 +250,8 @@ orchestration WorkflowStatusReporter.publishUpdate ──Kafka──> message-br
   `application/json` or a `+json` type (`JsonBodyCharsets.namesUnsupportedCharset`); `text/plain;charset=klingon`
   keeps its 415 (fix round 7). The api-server also overrides `handleHttpMessageNotReadable`: a malformed body keeps
   Spring's 400 "Bad Request" / detail "Failed to read request" and gets one `errors` entry with that detail plus an
-  empty `warnings`, so it matches the `WorkflowValidationProblem` its four body endpoints document (`required:
+  empty `warnings`, so it matches the `WorkflowValidationProblem` its JSON-body endpoints document (five since CONTNM-193:
+  start, validate, partial start, schedule create, task-queues; `required:
   [errors, warnings]`). Verified by MockMvc tests (round 7); the credentials server keeps its own shape. OpenAPI: `pointer` is declared on api-server
   `ProblemDetail` and `WorkflowValidationProblem`; validate and task-queues 400s reference `WorkflowValidationProblem`.
   Verified live (system tests round 5, images rebuilt from fix rounds 5+6, credentials-server image rebuilt too):
@@ -287,6 +288,7 @@ orchestration WorkflowStatusReporter.publishUpdate ──Kafka──> message-br
   `existsByWorkflowIdAndOwnedBy` first. Id rules in `repository.NodeOutputIdRules`: workflow id `^[A-Za-z0-9._:-]{1,255}$`,
   node/output `^[A-Za-z0-9._-]{1,255}$`, never `.`/`..`. `WorkflowRun` has no `runId`. `schema.sql` drops the `run_id`
   column and `ix_workflow_runs_run_id` with `IF EXISTS`; the bridge `schema.sql` no longer adds it.
+- Partial run and output reads (CONTNM-193, implementation and focused tests verified 2026-12-08): `NodeOutputService.getOutput` owner-scopes the requested run first. `NodeOutputReferenceResolver.resolve` validates the stored `{remote}` reference shape, node, port and execution folder; a different producer id is allowed only for a `PartialWorkflow`. The service then owner-scopes that producer run too and reads the file using its id; missing and foreign producers both return `404 Node output not found`. Thus reused and unrelated cached outputs can be read through the partial-run id only when both runs belong to the caller; they can also be read by producer id. Ordinary runs still reject cross-run references. Executed outputs use the partial-run id; `NOT_REQUESTED` without output remains 404. Same-owner reads for reused and unrelated outputs are asserted in the current k6 suite; missing/foreign producer cases are covered by `NodeOutputServiceTest`. Browser rendering of the reused-node output was not verified after this API behavior changed.
 - Status guard (commons `model.WorkflowRunStatuses`, `TERMINAL_SQL_LIST` const interpolated into `@Query`): "first final
   status wins". Bridge upsert: `WHERE status NOT IN (terminal) OR EXCLUDED.status = workflow_runs.status`; api-server
   `markTerminated` changes only PENDING/STARTED/RUNNING rows. An operator Temporal reset of a finished run is not reflected.

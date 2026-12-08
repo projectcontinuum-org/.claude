@@ -428,7 +428,7 @@
     {
       "id": "workbench-node-output-address",
       "type": "module",
-      "label": "continuum-workbench common/NodeOutputAddress.ts (isReadableOutputReference(storedReference) -> boolean; confirms a {remote}<folder>/<nodeId>/<executionFolder>/output.<port>.<ext> value is a well-formed readable reference; no longer extracts node/port ids \u2014 those are threaded down from the viewer)",
+      "label": "continuum-workbench common/NodeOutputAddress.ts (isReadableOutputReference(storedReference) -> boolean; confirms a {remote}<folder>/<nodeId>/<executionFolder>/output.<port>.<ext> value is a well-formed readable reference; no longer extracts node/port ids — those are threaded down from the viewer)",
       "doc": "workbench.md"
     },
     {
@@ -643,7 +643,7 @@
     {
       "id": "node-output-reference-resolver",
       "type": "file",
-      "label": "api-server NodeOutputReferenceResolver (pure; reads workflow_runs.data.nodeToOutputMap[nodeId][outputId].data; accepts {remote} refs of exactly 4 segments naming exactly the requested workflow/node/port; execution folder must pass NodeOutputIdRules.isValidPathId; else null -> 404 Node output not found)",
+      "label": "api-server NodeOutputReferenceResolver (pure; validates 4-segment {remote} refs naming node/port and execution folder; cross-run producer ids are allowed only for PartialWorkflow, with owner verification by NodeOutputService)",
       "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeOutputReferenceResolver.kt",
       "doc": "architecture.md"
     },
@@ -765,6 +765,83 @@
       "label": "Runs tree folder layout, pure: WorkflowUriPath.ts (split a workflow name on / only), WorkflowFolderTree.ts (workflowFolderTree(uris) -> entries, chains collapsed, folder id = folder:<full path>), WorkflowTreeReload.ts (appendUniqueUris, carryTreeState by id); WorkflowRunsTree rebuilds the whole root from all loaded URIs on 'Load more'",
       "path": "continuum-workbench/workflow-editor-extension/src/common/WorkflowFolderTree.ts",
       "doc": "workbench.md"
+    },
+    {
+      "id": "partial-workflow",
+      "type": "concept",
+      "label": "PartialWorkflow (partial run, reuses cached outputs)",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/PartialWorkflow.kt"
+    },
+    {
+      "id": "continuum-workflow-run",
+      "type": "concept",
+      "label": "ContinuumWorkflowRun (shared run lifecycle)",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/ContinuumWorkflowRun.kt"
+    },
+    {
+      "id": "partial-run-planning",
+      "type": "concept",
+      "label": "Orchestration workflow.partial: PartialRunPreparer/Marker/InvalidPartialRequest (the pure rules moved to commons)",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/partial"
+    },
+    {
+      "id": "partial-run-validator",
+      "type": "concept",
+      "label": "commons workflow.partial: shared validator/planner require reusable results for every required ancestor unit and source port; empty/failed-only cache entries reject; loops collapsed",
+      "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/workflow/partial"
+    },
+    {
+      "id": "partial-workflow-endpoint",
+      "type": "concept",
+      "label": "POST /api/v1/workflow/partial (PartialWorkflowController -> WorkflowService.startPartialWorkflow; stages: requireValidWorkflow, PartialRunRequestChecker, CachedOutputLocationChecker; WorkflowRunStarter shared with start)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/controller/PartialWorkflowController.kt",
+      "doc": "workflows-and-loops.md"
+    },
+    {
+      "id": "cached-output-location-checker",
+      "type": "concept",
+      "label": "CachedOutputLocationChecker (tenant check of cached output locations via existsByWorkflowIdAndOwnedBy; foreign == nonexistent message)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/CachedOutputLocationChecker.kt"
+    },
+    {
+      "id": "node-output-service",
+      "type": "concept",
+      "label": "NodeOutputService (owner-scopes requested run and partial-run producer; reads stored output reference, missing/foreign producer gives same 404)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeOutputService.kt"
+    },
+    {
+      "id": "workflow-run-starter",
+      "type": "concept",
+      "label": "WorkflowRunStarter (run row save, owner context, Temporal start and orphan cleanup; shared by startWorkflow and startPartialWorkflow)",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/WorkflowRunStarter.kt"
+    },
+    {
+      "id": "partial-run-suite",
+      "type": "file",
+      "label": "k6 suite workflow-partial.js (379 checks live: strict validation, loops, tenancy, cancel and terminate, same-owner output reads; thresholds checks, isolation_violations, partial_suite_completed)",
+      "path": "continuum-system-tests/suites/api/workflow-partial.js",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "not-requested-status",
+      "type": "concept",
+      "label": "NOT_REQUESTED node status in the workbench (label Not requested, no icon, dimmed 0.55 with a dashed border; caption contrast 1.84:1 dark and 1.47:1 light accepted for this task)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/ExecutionStatusPresentation.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "partial-run-status-suite",
+      "type": "file",
+      "label": "Browser suite partial-run-status.mjs (57 checks, about 4 minutes): renders a real partial run in the viewer in six themes",
+      "path": "continuum-system-tests/suites/ui/partial-run-status.mjs",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "docs-partial-runs",
+      "type": "file",
+      "label": "docs: Partial runs (endpoint, strict reusable-cache and source-port rules, NOT_REQUESTED, same-owner output reads; next/0.0.23)",
+      "path": "continuum-docs/docs/architecture/partial-runs.md",
+      "doc": "architecture.md"
     }
   ],
   "edges": [
@@ -1706,6 +1783,141 @@
       "from": "system-tests-ui-terminate-status",
       "to": "workbench-await-final-status",
       "type": "tests"
+    },
+    {
+      "from": "orchestration",
+      "to": "partial-workflow",
+      "type": "contains"
+    },
+    {
+      "from": "orchestration",
+      "to": "continuum-workflow-run",
+      "type": "contains"
+    },
+    {
+      "from": "partial-workflow",
+      "to": "continuum-workflow-run",
+      "type": "delegates-to"
+    },
+    {
+      "from": "partial-workflow",
+      "to": "partial-run-planning",
+      "type": "plans-with"
+    },
+    {
+      "from": "api-server",
+      "to": "partial-workflow-endpoint",
+      "type": "contains"
+    },
+    {
+      "from": "partial-workflow-endpoint",
+      "to": "cached-output-location-checker",
+      "type": "checks-with"
+    },
+    {
+      "from": "partial-workflow-endpoint",
+      "to": "partial-run-validator",
+      "type": "validates-with"
+    },
+    {
+      "from": "api-server",
+      "to": "partial-run-validator",
+      "type": "uses"
+    },
+    {
+      "from": "orchestration",
+      "to": "partial-run-validator",
+      "type": "uses"
+    },
+    {
+      "from": "partial-run-planning",
+      "to": "partial-run-validator",
+      "type": "uses"
+    },
+    {
+      "from": "commons",
+      "to": "partial-run-validator",
+      "type": "contains"
+    },
+    {
+      "from": "partial-workflow-endpoint",
+      "to": "partial-workflow",
+      "type": "starts"
+    },
+    {
+      "from": "partial-workflow-endpoint",
+      "to": "workflow-run-starter",
+      "type": "uses"
+    },
+    {
+      "from": "partial-run-suite",
+      "to": "partial-workflow-endpoint",
+      "type": "tests"
+    },
+    {
+      "from": "not-requested-status",
+      "to": "partial-workflow",
+      "type": "mirrors"
+    },
+    {
+      "from": "not-requested-status",
+      "to": "shared-node-data-type",
+      "type": "types-for"
+    },
+    {
+      "from": "partial-run-status-suite",
+      "to": "not-requested-status",
+      "type": "verifies"
+    },
+    {
+      "from": "partial-run-status-suite",
+      "to": "workflow-viewer",
+      "type": "verifies"
+    },
+    {
+      "from": "partial-run-status-suite",
+      "to": "ui-suites-lib",
+      "type": "uses"
+    },
+    {
+      "from": "generated-node-data-model",
+      "to": "openapi-spec",
+      "type": "lags-behind"
+    },
+    {
+      "from": "docs-partial-runs",
+      "to": "partial-workflow-endpoint",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-runs",
+      "to": "node-output-reference-resolver",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-runs",
+      "to": "node-output-service",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-runs",
+      "to": "docs-data-format",
+      "type": "links-to"
+    },
+    {
+      "from": "partial-workflow-endpoint",
+      "to": "node-output-reference-resolver",
+      "type": "seeds-record-read-by"
+    },
+    {
+      "from": "partial-workflow-endpoint",
+      "to": "node-output-service",
+      "type": "partial-run-outputs-read-through"
+    },
+    {
+      "from": "node-output-service",
+      "to": "node-output-reference-resolver",
+      "type": "uses"
     }
   ]
 }
