@@ -288,7 +288,7 @@ orchestration WorkflowStatusReporter.publishUpdate ──Kafka──> message-br
   `existsByWorkflowIdAndOwnedBy` first. Id rules in `repository.NodeOutputIdRules`: workflow id `^[A-Za-z0-9._:-]{1,255}$`,
   node/output `^[A-Za-z0-9._-]{1,255}$`, never `.`/`..`. `WorkflowRun` has no `runId`. `schema.sql` drops the `run_id`
   column and `ix_workflow_runs_run_id` with `IF EXISTS`; the bridge `schema.sql` no longer adds it.
-- Partial run and output reads (CONTNM-193, implementation and focused tests verified 2026-12-08): `NodeOutputService.getOutput` owner-scopes the requested run first. `NodeOutputReferenceResolver.resolve` validates the stored `{remote}` reference shape, node, port and execution folder; a different producer id is allowed only for a `PartialWorkflow`. The service then owner-scopes that producer run too and reads the file using its id; missing and foreign producers both return `404 Node output not found`. Thus reused and unrelated cached outputs can be read through the partial-run id only when both runs belong to the caller; they can also be read by producer id. Ordinary runs still reject cross-run references. Executed outputs use the partial-run id; `NOT_REQUESTED` without output remains 404. Same-owner reads for reused and unrelated outputs are asserted in the current k6 suite; missing/foreign producer cases are covered by `NodeOutputServiceTest`. Browser rendering of the reused-node output was not verified after this API behavior changed.
+- Partial run and output reads (implementation and focused tests verified 2026-12-08): `NodeOutputService.getOutput` owner-scopes the requested run first. `NodeOutputReferenceResolver.resolve` validates the stored `{remote}` reference shape, node, port and execution folder; a different producer id is allowed only for the `IPartialWorkflow` Temporal type. The service then owner-scopes that producer run too and reads the file using its id; missing and foreign producers both return `404 Node output not found`. Thus reused and unrelated cached outputs can be read through the partial-run id only when both runs belong to the caller; they can also be read by producer id. Ordinary runs still reject cross-run references. Executed outputs use the partial-run id; `NOT_REQUESTED` without output remains 404. Same-owner reads for reused and unrelated outputs are asserted in the current k6 suite; missing/foreign producer cases are covered by `NodeOutputServiceTest`. Browser rendering of the reused-node output was not verified after this API behavior changed.
 - Status guard (commons `model.WorkflowRunStatuses`, `TERMINAL_SQL_LIST` const interpolated into `@Query`): "first final
   status wins". Bridge upsert: `WHERE status NOT IN (terminal) OR EXCLUDED.status = workflow_runs.status`; api-server
   `markTerminated` changes only PENDING/STARTED/RUNNING rows. An operator Temporal reset of a finished run is not reflected.
@@ -346,6 +346,42 @@ mandatory; no git writes by agents.
 - Readers: `NodeExplorerController` children/search, `findByNodeId` (Caffeine 30 s; metadata, docs, validation, MCP),
   `findByNodeIdIn` (task-queue resolution; orchestrator `InitializeActivity` retries up to 500 times on a missing node).
   `WorkflowService.startWorkflow`/`createSchedule` return 400 for an unregistered node.
+- Exact-id metadata read (verified 2026-12-09): `NodeExplorerService.getNodeMetadata(nodeId)` reads `node_manifest`
+  through `NodeTreeEntryRepository.findByNodeId` and returns `ContinuumWorkflowModel.NodeData?`; this lookup does not
+  apply the palette expiry filter. Public `GET /api/v1/node-explorer/nodes/{nodeId}` returns that complete registered
+  definition, including schemas, ports, defaults and display metadata; it returns 404 only when no registry row exists.
+  The workbench's refresh-on-open/run behavior is separate and remains unimplemented until its client integration ships.
+- Batch availability (verified 2026-12-09): `POST /api/v1/node-explorer/nodes/availability` (`getNodeAvailability`, body
+  `{nodeIds}` max 500, deduped) → `{nodes:[{nodeId,status}]}` with enum `LIVE|EXPIRED|UNKNOWN`; `NodeAvailabilityService`
+  runs one query (`NodeTreeEntryRepository.findAvailabilityByNodeIdIn`, DTO projection `NodeAvailabilityRow`, liveness =
+  `NodeTreeVisibility.LIVE_NODE`, DB clock); no row = UNKNOWN. Not cached, not user-scoped. Covered by a Postgres
+  Testcontainers test.
+- Definition and availability endpoints, black-box facts (verified live 2026-12-09 on api-server `64c7557d3de1`,
+  `suites/api/node-explorer.js` 132/132): `GET /nodes/{nodeId}` is 200 `application/json` NodeData (`id, description, title,
+  subTitle, icon, nodeModel, busy, inputs, outputs, properties, propertiesSchema, propertiesUISchema, status, nodeProgress,
+  retryOptions`) and equals the search's `nodeInfo`; CreateTable has `inputs: null` and output `data`; the Loop
+  (`org.projectcontinuum.core.builtin.Loop`) has no ports and default settings `maxIterations 50, onLimit fail,
+  onNonBooleanResult fail, check after, condition vars["iteration"] < 5`; the same answer for every tenant; an expired but
+  stored node (`RegistryTtlProbeNode`) is 200 with empty ports and absent from search; matching is exact (lower case, a prefix
+  and a trailing space are 404); unknown id is 404 `application/problem+json` `{detail:"No definition registered for this
+  node", instance:<path>, status:404, title:"Not Found"}`; POST is 405; `%00` / `%2F` in the id get a Tomcat HTML 400 before
+  the application; `GET /nodes/availability` falls into the definition route (404) so a node id can never be `availability`.
+  `POST /nodes/availability`: distinct ids in first-seen order, case-sensitive, `{"nodes":[]}` for an empty list; 500 ids and
+  500 copies of one id are 200 (one item), 501 ids are 400 even when identical (the raw count is checked): "At most 500 node
+  ids may be requested at once, got 501"; an id of 500 characters is fine, 501 is 400 ("longer than 500 characters"); a blank
+  id is 400 "Node id at index N must not be blank"; an id with a NUL is 400 "Invalid request body"; truncated JSON, non-JSON,
+  an empty body, `{}`, null/string/object `nodeIds`, a bare array and a null/object/list element are all 400 "Failed to read
+  request"; `text/plain` is 415; a numeric or boolean element is coerced to a string (UNKNOWN) and an unknown extra field is
+  ignored (lenient binding, not asserted). A node built from the GET definition passes `POST /api/v1/workflow/validate` with no
+  "differ from the registered node" warning, and a copy with an extra port or a changed `propertiesSchema` draws one.
+- Run type (verified live 2026-12-09): a partial run's `workflowType` in the API record, the run-list RSQL filter
+  `workflowType=="IPartialWorkflow"` (`size` up to 500), the Temporal type (`temporal workflow describe`) and the Kafka
+  snapshot (`data.workflowType`, key = workflow id) are all `IPartialWorkflow`; full runs are `IContinuumWorkflow`; no new run
+  has the former name `PartialWorkflow`. Runs stored before the rename keep `PartialWorkflow` (933 `workflow_runs` rows and 645
+  Temporal executions on the system-test stack, none Running): there is no alias, so such a run reading an output it reused from
+  another run through its own id is 404 "Node output not found" (the producer's id still gives 200), because the cross-run
+  permission is `run.workflowType == PARTIAL_WORKFLOW_TYPE`. A full run cannot carry a foreign output reference over the API, so
+  "a full run cannot cross-read" cannot be tested black-box.
 - Pitfall: any time-based expiry must use the Kafka record time, not bridge processing time, or a replayed backlog revives
   dead workers; and a bridge outage longer than the TTL empties the palette until the next heartbeat.
 - Verified while planning CONTNM-185 (pitfalls): `insertCategoryIfAbsent` (`INSERT … ON CONFLICT DO NOTHING RETURNING id`) burns a BIGSERIAL

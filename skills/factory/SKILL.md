@@ -11,6 +11,11 @@ the artifacts in `.factory/<task-id>/` that the agents exchange.
 
 ## Shell Configuration
 
+**Rule: every shell command (orchestrator and agents) runs through `.claude/factory/scripts/run-with-env.sh '<command>'`**,
+which sources the user's profile files (`~/.bash_profile`, `~/.profile`, `~/.bashrc`, or for zsh `~/.zshenv`,
+`~/.zprofile`, `~/.zsh_profile`, `~/.zshrc`) so nvm/sdkman/jenv/asdf tools are found. Never declare a tool missing
+before checking it through the helper. Tell every agent this in its prompt.
+
 All shell commands executed by the factory use **bash** with user home directory environment sourcing:
 1. User's `~/.bashrc` is sourced if it exists (interactive shell configuration)
 2. User's `~/.bash_profile` is sourced if it exists (login shell configuration)

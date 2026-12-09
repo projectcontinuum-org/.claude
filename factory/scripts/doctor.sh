@@ -8,6 +8,11 @@
 set -uo pipefail
 
 FACTORY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Re-run once inside the user's profile environment (nvm, sdkman, ...), so tools set up there are detected.
+if [ -z "${FACTORY_ENV_SOURCED:-}" ]; then
+  export FACTORY_ENV_SOURCED=1
+  exec "$FACTORY_DIR/scripts/run-with-env.sh" "'$0'" "$@"
+fi
 WORKSPACE_ROOT="$(cd "$FACTORY_DIR/../.." && pwd)"
 OUT_DIR="$WORKSPACE_ROOT/.factory"
 OUT="$OUT_DIR/environment.md"

@@ -1,78 +1,34 @@
 #!/usr/bin/env bash
-# Helper script for factory agents to run commands with proper bash environment sourcing
-# Usage: run-with-env.sh [-s shell] [--] command [args...]
-# 
-# Examples:
-#   run-with-env.sh npm run build
-#   run-with-env.sh -s zsh yarn install
-#   run-with-env.sh -- ./gradlew build --no-daemon
-
+# Runs a command in the user's own shell environment, so tools installed through nvm, sdkman, jenv, pyenv,
+# Homebrew, asdf and similar (which are set up only in the user's profile files) are found.
+#
+# The user's shell is detected from $SHELL (override with -s). Its profile files are sourced explicitly, in order:
+#   bash: ~/.bash_profile (or ~/.profile), then ~/.bashrc
+#   zsh : ~/.zshenv, ~/.zprofile, ~/.zsh_profile, then ~/.zshrc
+# Missing files are skipped. The shell is started interactive (-i) because many profiles (nvm, sdkman) return early
+# in a non-interactive shell; the files are also sourced explicitly.
+#
+# Usage: run-with-env.sh [-s bash|zsh|sh] [--] command [args...]      (a single quoted string also works)
+#   run-with-env.sh yarn --version
+#   run-with-env.sh 'cd continuum-workbench && yarn test'
 set -uo pipefail
 
-# Default shell
-SHELL_CMD="bash"
-SHELL_MODE="interactive"  # -i for interactive (sources ~/.bashrc)
-
-# Parse options
+SHELL_NAME="$(basename "${SHELL:-bash}")"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -s|--shell)
-      SHELL_CMD="$2"
-      shift 2
-      ;;
-    -l|--login)
-      SHELL_MODE="login"  # -l for login (sources ~/.bash_profile)
-      shift
-      ;;
-    --)
-      shift
-      break
-      ;;
-    *)
-      break
-      ;;
+    -s|--shell) SHELL_NAME="$(basename "$2")"; shift 2 ;;
+    --) shift; break ;;
+    *) break ;;
   esac
 done
+[[ $# -eq 0 ]] && { echo "Error: no command given" >&2; exit 1; }
 
-# Build the command to execute
-if [[ $# -eq 0 ]]; then
-  echo "Error: No command specified" >&2
-  exit 1
-fi
-
-# Escape command properly for shell execution
-FULL_CMD="$@"
-
-# Execute with appropriate shell and environment sourcing
-case "$SHELL_CMD" in
-  bash)
-    if [[ "$SHELL_MODE" == "login" ]]; then
-      bash -lc "$FULL_CMD"
-    else
-      bash -ic "$FULL_CMD"
-    fi
-    ;;
-  zsh)
-    if [[ "$SHELL_MODE" == "login" ]]; then
-      zsh -lc "$FULL_CMD"
-    else
-      zsh -ic "$FULL_CMD"
-    fi
-    ;;
-  fish)
-    # Fish doesn't use -i and -l the same way; use login-shell mode
-    fish -lc "$FULL_CMD"
-    ;;
-  ksh)
-    # ksh doesn't have an interactive flag; login mode enables initialization
-    if [[ "$SHELL_MODE" == "login" ]]; then
-      ksh -lc "$FULL_CMD"
-    else
-      ksh -c "$FULL_CMD"
-    fi
-    ;;
-  *)
-    # Fallback: try with -ic flags (works for most POSIX shells)
-    "$SHELL_CMD" -ic "$FULL_CMD" 2>/dev/null || "$SHELL_CMD" -c "$FULL_CMD"
-    ;;
+case "$SHELL_NAME" in
+  zsh) INIT='for f in ~/.zshenv ~/.zprofile ~/.zsh_profile ~/.zshrc; do [ -r "$f" ] && . "$f" >/dev/null 2>&1; done' ;;
+  *)   SHELL_NAME=bash
+       INIT='for f in ~/.bash_profile ~/.profile ~/.bashrc; do [ -r "$f" ] && . "$f" >/dev/null 2>&1; done' ;;
 esac
+command -v "$SHELL_NAME" >/dev/null 2>&1 || SHELL_NAME=bash
+
+# "$*" joins the arguments, so both a quoted command string and separate words work.
+exec "$SHELL_NAME" -i -c "$INIT; $*" 2> >(grep -v -e 'no job control' -e 'cannot set terminal process group' >&2)

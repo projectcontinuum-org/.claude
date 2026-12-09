@@ -17,6 +17,14 @@ artifact for the orchestrator).
 
 ## Environment first (every agent, every run)
 
+0. **Always run shell commands in the user's profile environment.** Tools installed through nvm, sdkman, jenv, pyenv,
+   asdf or Homebrew exist only after the user's profile files are sourced, so a bare command can report a tool
+   "missing" that is installed. Run every build, test, package-manager, version-check and tool command through
+   `.claude/factory/scripts/run-with-env.sh '<command>'`. It detects the user's shell from `$SHELL` and sources
+   `~/.bash_profile`/`~/.profile` + `~/.bashrc` (bash) or `~/.zshenv`, `~/.zprofile`, `~/.zsh_profile` + `~/.zshrc`
+   (zsh). Without the helper, use `bash -ic '...'` (or `zsh -ic '...'`), never a bare command. Before reporting a tool
+   as missing, check it through the helper.
+
 1. Read `.factory/environment.md` (written by `.claude/factory/scripts/doctor.sh`). If it is missing or older than
    this session's work, run `.claude/factory/scripts/doctor.sh --quiet` and read it.
 2. Its **Local policy** section is binding and overrides the defaults below (e.g. "workbench builds forbidden").

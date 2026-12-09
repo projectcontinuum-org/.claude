@@ -357,6 +357,20 @@
       "doc": "architecture.md"
     },
     {
+      "id": "node-explorer-exact-id-metadata",
+      "type": "module",
+      "label": "NodeExplorerService.getNodeMetadata: exact-id node_manifest read; ignores listing expiry",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeExplorerService.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "node-definition-endpoint",
+      "type": "endpoint",
+      "label": "GET /api/v1/node-explorer/nodes/{nodeId}: full registered NodeData by exact id, including schemas and ports",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/controller/NodeExplorerController.kt",
+      "doc": "architecture.md"
+    },
+    {
       "id": "registration-heartbeat",
       "type": "module",
       "label": "commons registration package (RegistrationTiming, RegistrationHeartbeat, DelayedTaskScheduler)",
@@ -510,7 +524,7 @@
     {
       "id": "system-test-loop-scenarios",
       "type": "file",
-      "label": "lib/loopscenarios.js (multi-iteration loop workflows for suites/api/loops.js)",
+      "label": "lib/loopscenarios.js (k6-free loop workflow builders for suites/api/loops.js and workflow-partial.js, incl. twoMemberLoop (seed -> [L: score -> second] -> after -> below, plus side) and serialLoops (seed -> [L1: a1] -> [L2: b1] -> after); shapes unit-tested in test/loopscenarios.test.js)",
       "path": "continuum-system-tests/lib/loopscenarios.js",
       "doc": "workflows-and-loops.md"
     },
@@ -643,7 +657,7 @@
     {
       "id": "node-output-reference-resolver",
       "type": "file",
-      "label": "api-server NodeOutputReferenceResolver (pure; validates 4-segment {remote} refs naming node/port and execution folder; cross-run producer ids are allowed only for PartialWorkflow, with owner verification by NodeOutputService)",
+      "label": "api-server NodeOutputReferenceResolver (pure; validates 4-segment {remote} refs naming node/port and execution folder; cross-run producer ids are allowed only for IPartialWorkflow, with owner verification by NodeOutputService)",
       "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeOutputReferenceResolver.kt",
       "doc": "architecture.md"
     },
@@ -769,7 +783,7 @@
     {
       "id": "partial-workflow",
       "type": "concept",
-      "label": "PartialWorkflow (partial run, reuses cached outputs)",
+      "label": "PartialWorkflow implementation of the IPartialWorkflow Temporal type (partial run, reuses cached outputs)",
       "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/PartialWorkflow.kt"
     },
     {
@@ -787,7 +801,7 @@
     {
       "id": "partial-run-validator",
       "type": "concept",
-      "label": "commons workflow.partial: shared validator/planner require reusable results for every required ancestor unit and source port; empty/failed-only cache entries reject; loops collapsed",
+      "label": "commons workflow.partial: shared validator/planner; ancestors need not be cached, but a cached node needs its own upstream providers cached (CachedUpstreamClosureChecker, rounds 9 and 11: provider must be cached and not run again); empty/failed-only cache entries reject; loops collapsed (round 12: fully cached required loops are reused whole)",
       "path": "continuum-platform-core/continuum-commons/src/main/kotlin/org/projectcontinuum/core/commons/workflow/partial"
     },
     {
@@ -818,8 +832,36 @@
     {
       "id": "partial-run-suite",
       "type": "file",
-      "label": "k6 suite workflow-partial.js (379 checks live: strict validation, loops, tenancy, cancel and terminate, same-owner output reads; thresholds checks, isolation_violations, partial_suite_completed)",
+      "label": "k6 suite workflow-partial.js (928 checks live on the final Round 12b/19 images, all passed: lenient ancestors, the cache-consistency rule, the round 11 re-run rule (a cached node whose provider or a loop that runs again is refused with 400 and no run row) and the Round 12b loop reuse (a required loop whose work members are all cached is reused: SUCCESS, no iteration) on nine fixtures (chain, fork, star, diamond, twin splitters, loop, two-member loop, serial loops, splitter feeding a loop member), tenancy, cancel and terminate, same-owner output reads, same-table proofs, run types IPartialWorkflow / IContinuumWorkflow incl. the run-list workflowType filter; thresholds checks, isolation_violations, partial_suite_completed; accepted partial requests answer 200)",
       "path": "continuum-system-tests/suites/api/workflow-partial.js",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "node-explorer-suite",
+      "type": "file",
+      "label": "k6 suite node-explorer.js (132 checks live, all passed): palette tree/search/docs/task queue plus the exact node definition GET /nodes/{nodeId} (equals search nodeInfo, validate oracle with positive controls, 404 problem+json, exact match, same for every tenant) and the batch POST /nodes/availability (LIVE/EXPIRED/UNKNOWN, dedupe in first-seen order, 500-id and 500-char limits, blank ids, 11 malformed bodies, 415); the expired case uses the RegistryTtlProbeNode left by make registry-ttl (skipped with a SKIP warning when it was never stored)",
+      "path": "continuum-system-tests/suites/api/node-explorer.js",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "system-tests-node-definition-helpers",
+      "type": "module",
+      "label": "lib/nodedefinition.js k6-free helpers of the node definition and availability checks (limits, registeredFieldsOf, portProblems, distinctInOrder, expectedAvailability, unregisteredIds, registeredDifferenceWarnings); test/nodedefinition.test.js 8 tests",
+      "path": "continuum-system-tests/lib/nodedefinition.js",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "system-tests-partial-cache-helpers",
+      "type": "module",
+      "label": "lib/util.js pure helpers for the cache of a partial request: withPortData, withoutPort, withPortStatus, withOutputsRunId, withBranch, plus referenceOf, storedUnder, sameJson, sameMessages (k6-free, unit-tested: npm test 150 pass)",
+      "path": "continuum-system-tests/lib/util.js",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "system-tests-full-sh",
+      "type": "file",
+      "label": "scripts/full.sh: runs unit, check, smoke, tenancy, api/*, ui/*, registry-ttl, load/* in order; ONLY, SKIP_SUITES, FULL_LOG_DIR, ALLOW_LOAD; API suites as ./run.sh suites/api/<name>.js --quiet; the API-only set PASSes 14/0/0 on the round 8-9 images, the final round 11b images and the final schema/availability images (1895 k6 checks, 158 unit tests; recipe in dev-environment.md)",
+      "path": "continuum-system-tests/scripts/full.sh",
       "doc": "dev-environment.md"
     },
     {
@@ -839,7 +881,7 @@
     {
       "id": "docs-partial-runs",
       "type": "file",
-      "label": "docs: Partial runs (endpoint, strict reusable-cache and source-port rules, NOT_REQUESTED, same-owner output reads; next/0.0.23)",
+      "label": "docs: Partial runs (endpoint, lenient ancestors: reusable cached ancestors reused and the rest executed, cached nodes need cached providers, NOT_REQUESTED, same-owner output reads; next/0.0.23)",
       "path": "continuum-docs/docs/architecture/partial-runs.md",
       "doc": "architecture.md"
     },
@@ -848,6 +890,145 @@
       "type": "concept",
       "label": "Commit and push conventions: CONTNM-<n> branches in the code repos, docs on platform/<version>, .claude on main; gh credential helper and GH_TOKEN precedence",
       "path": ".claude/knowledge/dev-environment.md"
+    },
+    {
+      "id": "workbench-use-editor-run",
+      "type": "file",
+      "label": "useEditorRun.ts: partial-run state, in-session cache and session wiring",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/useEditorRun.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-partial-run-session",
+      "type": "file",
+      "label": "PartialRunSession.ts: start, follow and finalise one partial run (live updates + stored-run reads)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/PartialRunSession.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-partial-run-cache",
+      "type": "file",
+      "label": "PartialRunCache.ts: in-session reusable results (fingerprint, status, run id); select sends only a cache the platform accepts (drops stale and failed-port entries and cascades forward; never a loop in front of the target, its members or what it feeds); record also caches the ancestors that ran and evicts the downstream results of every unit that executed",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/PartialRunCache.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-merged-run-display",
+      "type": "file",
+      "label": "MergedRunDisplay.ts: what the canvas shows = the last run's snapshot plus every valid cache entry; live statuses win; while a Play is active it hides what that Play executes again and everything below it",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/MergedRunDisplay.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-partial-run-scope",
+      "type": "file",
+      "label": "PartialRunScope.ts: units (a node, or an outermost loop with its members), resetScope (a unit plus everything downstream) and executionImpact (what a Play executes and what lies below it)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/PartialRunScope.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-run-result-invariant",
+      "type": "file",
+      "label": "RunResultInvariant.ts: spec helper stating the invariant the editor must keep (no result without every ancestor validly cached); mirrors the platform's cache-consistency rule",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/RunResultInvariant.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-editor-run-state",
+      "type": "file",
+      "label": "EditorRunState.ts: run state reducer that locks the editor",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/EditorRunState.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-run-actions",
+      "type": "file",
+      "label": "NodeRunActions.tsx: run controls in a node's header strip: View outputs and one Play/Reset toggle (Reset once the node has a result), visible on hover, focus or selection; Settings stays always visible and right-most (header order: #id, loop-member pill, View outputs, Play/Reset, Settings; BaseNode.tsx)",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/node/NodeRunActions.tsx",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-file-format",
+      "type": "file",
+      "label": "WorkflowFileFormat.ts: .cwf text = {nodeToOutputsMap, workflow}; reads the bare old form too; restoreRunCache keeps only entries with unchanged fingerprint and closure (never throws); serializeWorkflowFile writes only trusted entries",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/WorkflowFileFormat.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "flow-variable-availability-endpoint",
+      "type": "process",
+      "label": "POST /api/v1/workflow/flow-variables (preview, shared merge rule)",
+      "doc": "workflows-and-loops.md"
+    },
+    {
+      "id": "node-availability-endpoint",
+      "type": "endpoint",
+      "label": "POST /api/v1/node-explorer/nodes/availability (getNodeAvailability): LIVE/EXPIRED/UNKNOWN per node id, <=500 ids, one query via NodeAvailabilityService + findAvailabilityByNodeIdIn",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeAvailabilityService.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "workbench-node-availability-warning",
+      "type": "module",
+      "label": "Pure NodeAvailabilityWarning: collect node type ids, build unavailable entries, banner summary/expansion rule, per-type offline-icon label",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/NodeAvailabilityWarning.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-use-node-availability-warning",
+      "type": "hook",
+      "label": "useNodeAvailabilityWarning: debounced check on open/type-set change, checkNow before Run/Play, in-flight dedupe, failure keeps previous result and sets checkFailed (rules are pure in NodeAvailabilityWarning)",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/useNodeAvailabilityWarning.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-unavailable-nodes-banner",
+      "type": "component",
+      "label": "UnavailableNodesBanner: short \"N nodes not live\" alert with Know more toggle (aria-expanded), list collapsed by default",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/UnavailableNodesBanner.tsx",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-offline-icon",
+      "type": "component",
+      "label": "NodeOfflineIcon (cloud-off, warning colour, tooltip reason) in BaseNode/LoopNode headers via NodeAvailabilityContext fed from the same availability result",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/node/NodeOfflineIcon.tsx",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-definition-refresh",
+      "type": "module",
+      "label": "Pure NodeDefinitionRefresh/NodeDefinitionMerge: refresh embedded node definitions from the registry, preserve authored properties, classify lookup failures (missing 404 / rejected 4xx with DefinitionLookupError status / unavailable network, 5xx, timeout)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/NodeDefinitionRefresh.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-definition-refresher",
+      "type": "service",
+      "label": "WorkflowNodeDefinitionRefresher: exact-id getNodeDefinition lookups with in-flight dedupe, 5 s timeout on open/reload; refresh alone never dirties or writes the document",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/service/WorkflowNodeDefinitionRefresher.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-baseline",
+      "type": "module",
+      "label": "Pure adoptRefreshedBaseline: decides whether refreshed definitions are adopted into the saved baseline without marking the document dirty (called by WorkflowDocument.adoptRefreshedNodes)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/WorkflowBaseline.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-unregistered-node-block",
+      "type": "module",
+      "label": "Pure UnregisteredNodeBlock: fullRunBlock (any unregistered node blocks a full Run) and playBlock (only unregistered nodes inside executionImpact of the Play's select map); expired never blocks; unreachable/rejected lookups block",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/UnregisteredNodeBlock.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-reload-after-lookup",
+      "type": "module",
+      "label": "Pure decideAfterLookup (apply/drop/rerun): a reload from disk that was superseded or overtaken by an edit re-runs so the changed-on-disk prompt appears",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/ReloadAfterLookup.ts",
+      "doc": "workbench.md"
     }
   ],
   "edges": [
@@ -1015,6 +1196,31 @@
       "from": "api-server",
       "to": "openapi-spec",
       "type": "described-by"
+    },
+    {
+      "from": "api-server",
+      "to": "node-explorer-exact-id-metadata",
+      "type": "contains"
+    },
+    {
+      "from": "node-explorer-exact-id-metadata",
+      "to": "node-registry",
+      "type": "reads-by-exact-id-without-expiry-filter"
+    },
+    {
+      "from": "api-server",
+      "to": "node-definition-endpoint",
+      "type": "exposes"
+    },
+    {
+      "from": "node-definition-endpoint",
+      "to": "node-explorer-exact-id-metadata",
+      "type": "delegates-to"
+    },
+    {
+      "from": "node-definition-endpoint",
+      "to": "openapi-spec",
+      "type": "documented-by"
     },
     {
       "from": "editor-extension",
@@ -1861,6 +2067,72 @@
       "type": "tests"
     },
     {
+      "from": "partial-run-suite",
+      "to": "partial-run-validator",
+      "type": "tests"
+    },
+    {
+      "from": "partial-run-suite",
+      "to": "node-output-service",
+      "type": "tests"
+    },
+    {
+      "from": "partial-run-suite",
+      "to": "system-tests-partial-cache-helpers",
+      "type": "uses"
+    },
+    {
+      "from": "partial-run-suite",
+      "to": "system-test-loop-scenarios",
+      "type": "uses"
+    },
+    {
+      "from": "system-tests",
+      "to": "node-explorer-suite",
+      "type": "contains"
+    },
+    {
+      "from": "node-explorer-suite",
+      "to": "node-definition-endpoint",
+      "type": "tests"
+    },
+    {
+      "from": "node-explorer-suite",
+      "to": "node-availability-endpoint",
+      "type": "tests"
+    },
+    {
+      "from": "node-explorer-suite",
+      "to": "system-tests-node-definition-helpers",
+      "type": "uses"
+    },
+    {
+      "from": "node-explorer-suite",
+      "to": "registry-ttl-script",
+      "type": "depends-on",
+      "via": "the expired-node checks need the RegistryTtlProbeNode row that make registry-ttl leaves stored"
+    },
+    {
+      "from": "system-tests-full-sh",
+      "to": "node-explorer-suite",
+      "type": "runs"
+    },
+    {
+      "from": "system-tests",
+      "to": "system-tests-partial-cache-helpers",
+      "type": "contains"
+    },
+    {
+      "from": "system-tests",
+      "to": "system-tests-full-sh",
+      "type": "contains"
+    },
+    {
+      "from": "system-tests-full-sh",
+      "to": "partial-run-suite",
+      "type": "runs"
+    },
+    {
       "from": "not-requested-status",
       "to": "partial-workflow",
       "type": "mirrors"
@@ -1928,6 +2200,152 @@
     {
       "from": "factory-committer",
       "to": "commit-push-conventions",
+      "type": "follows"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-partial-run-session",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-partial-run-cache",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-editor-run-state",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-node-run-actions",
+      "to": "workbench-use-editor-run",
+      "type": "calls"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-merged-run-display",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-merged-run-display",
+      "to": "workbench-partial-run-scope",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-partial-run-cache",
+      "to": "workbench-partial-run-scope",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-partial-run-cache",
+      "to": "partial-run-validator",
+      "type": "mirrors",
+      "via": "the cache-consistency rule (CachedUpstreamClosureChecker); the editor sends only a cache the platform accepts"
+    },
+    {
+      "from": "workbench-run-result-invariant",
+      "to": "workbench-partial-run-cache",
+      "type": "verifies"
+    },
+    {
+      "from": "workbench-run-result-invariant",
+      "to": "workbench-merged-run-display",
+      "type": "verifies"
+    },
+    {
+      "from": "workbench-workflow-file-format",
+      "to": "workbench-partial-run-cache",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-file-format",
+      "to": "workbench-run-result-invariant",
+      "type": "uses"
+    },
+    {
+      "from": "flow-variable-availability-endpoint",
+      "to": "api-server",
+      "type": "implemented-in"
+    },
+    {
+      "from": "flow-variable-availability-endpoint",
+      "to": "commons",
+      "type": "depends-on"
+    },
+    {
+      "from": "flow-variable-availability-endpoint",
+      "to": "flow-variables",
+      "type": "computes"
+    },
+    {
+      "from": "orchestration",
+      "to": "commons",
+      "type": "depends-on"
+    },
+    {
+      "from": "api-server",
+      "to": "node-availability-endpoint",
+      "type": "exposes"
+    },
+    {
+      "from": "node-availability-endpoint",
+      "to": "node-registry",
+      "type": "reads-with-palette-live-rule"
+    },
+    {
+      "from": "node-availability-endpoint",
+      "to": "openapi-spec",
+      "type": "documented-by"
+    },
+    {
+      "from": "workbench-use-node-availability-warning",
+      "to": "workbench-node-availability-warning",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-node-availability-warning",
+      "to": "node-availability-endpoint",
+      "type": "calls"
+    },
+    {
+      "from": "workbench-unavailable-nodes-banner",
+      "to": "workbench-node-availability-warning",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-node-offline-icon",
+      "to": "workbench-use-node-availability-warning",
+      "type": "renders-result-of"
+    },
+    {
+      "from": "workbench-node-definition-refresher",
+      "to": "workbench-node-definition-refresh",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-node-definition-refresher",
+      "to": "node-definition-endpoint",
+      "type": "calls"
+    },
+    {
+      "from": "workbench-node-definition-refresh",
+      "to": "workbench-workflow-baseline",
+      "type": "feeds"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-unregistered-node-block",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-unregistered-node-block",
+      "to": "workbench-partial-run-scope",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-reload-after-lookup",
+      "to": "workbench-node-definition-refresher",
       "type": "follows"
     }
   ]
