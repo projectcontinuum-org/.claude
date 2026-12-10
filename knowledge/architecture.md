@@ -343,7 +343,9 @@ mandatory; no git writes by agents.
   The commons `VirtualTimeScheduler` is a commons *test* class: the starter and orchestrator tests carry their own copies.
 - `last_seen_at` is set to the bridge's processing time and read by nothing. No row is ever
   deleted except on a category change.
-- Readers: `NodeExplorerController` children/search, `findByNodeId` (Caffeine 30 s; metadata, docs, validation, MCP),
+- Readers: `NodeExplorerController` children/search, `findByNodeId` (Caffeine 30 s, `@Cacheable(..., unless = "#result == null")`:
+  a miss is never cached, so a first registration is visible on the next call; only a changed manifest of an already-cached
+  node lags up to 30 s; metadata, docs, validation, MCP),
   `findByNodeIdIn` (task-queue resolution; orchestrator `InitializeActivity` retries up to 500 times on a missing node).
   `WorkflowService.startWorkflow`/`createSchedule` return 400 for an unregistered node.
 - Exact-id metadata read (verified 2026-12-09): `NodeExplorerService.getNodeMetadata(nodeId)` reads `node_manifest`
@@ -354,8 +356,15 @@ mandatory; no git writes by agents.
 - Batch availability (verified 2026-12-09): `POST /api/v1/node-explorer/nodes/availability` (`getNodeAvailability`, body
   `{nodeIds}` max 500, deduped) → `{nodes:[{nodeId,status}]}` with enum `LIVE|EXPIRED|UNKNOWN`; `NodeAvailabilityService`
   runs one query (`NodeTreeEntryRepository.findAvailabilityByNodeIdIn`, DTO projection `NodeAvailabilityRow`, liveness =
-  `NodeTreeVisibility.LIVE_NODE`, DB clock); no row = UNKNOWN. Not cached, not user-scoped. Covered by a Postgres
-  Testcontainers test.
+  `NodeTreeVisibility.LIVE_NODE`, DB clock); no row = UNKNOWN; an id can have several rows (unique per node id + parent), any
+  live row makes it LIVE (Postgres test `an id registered in two places is live when any of its rows is live...`). Not
+  cached, not user-scoped. Covered by a Postgres Testcontainers test.
+  Its 400 has two body shapes: the limit / blank-id / over-long-id checks throw `InvalidRequestException`, which
+  `ApiExceptionHandler.handleInvalidRequest` turns into a plain `ProblemDetail` (no `errors`/`warnings`); an unreadable body
+  (`[null]`, `{"nodeIds":null}`, `{}`, a bare array) or a NUL character is the refused-body problem with one `errors` entry and an
+  empty `warnings` (NUL `pointer` is `/nodeIds/0`). The spec documents the 400 as `ProblemDetail` (both shapes satisfy it, the
+  response description says which case has which; `WorkflowValidationProblem` would wrongly require `errors`/`warnings` on the
+  plain ones). `OpenApiSpecTest` pins the limits (`maxItems`/`maxLength` 500), the three statuses and this 400 contract.
 - Definition and availability endpoints, black-box facts (verified live 2026-12-09 on api-server `64c7557d3de1`,
   `suites/api/node-explorer.js` 132/132): `GET /nodes/{nodeId}` is 200 `application/json` NodeData (`id, description, title,
   subTitle, icon, nodeModel, busy, inputs, outputs, properties, propertiesSchema, propertiesUISchema, status, nodeProgress,

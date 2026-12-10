@@ -881,9 +881,16 @@
     {
       "id": "docs-partial-runs",
       "type": "file",
-      "label": "docs: Partial runs (endpoint, lenient ancestors: reusable cached ancestors reused and the rest executed, cached nodes need cached providers, NOT_REQUESTED, same-owner output reads; next/0.0.23)",
+      "label": "docs: Partial runs (endpoint, cache/loop reuse, NOT_REQUESTED, same-owner output reads, plus editor preparation, non-blocking refresh, four-wide queue, request normalization; next/0.0.23)",
       "path": "continuum-docs/docs/architecture/partial-runs.md",
       "doc": "architecture.md"
+    },
+    {
+      "id": "docs-partial-run-editor-guide",
+      "type": "file",
+      "label": "docs: Run part of a workflow in the editor (current cache/loop behavior, immediate open, background definition refresh, availability warning; next/0.0.23)",
+      "path": "continuum-docs/docs/getting-started/run-part-of-a-workflow.md",
+      "doc": "workbench.md"
     },
     {
       "id": "commit-push-conventions",
@@ -908,7 +915,7 @@
     {
       "id": "workbench-partial-run-cache",
       "type": "file",
-      "label": "PartialRunCache.ts: in-session reusable results (fingerprint, status, run id); select sends only a cache the platform accepts (drops stale and failed-port entries and cascades forward; never a loop in front of the target, its members or what it feeds); record also caches the ancestors that ran and evicts the downstream results of every unit that executed",
+      "label": "PartialRunCache.ts: in-session reusable results (fingerprint, status, run id); select sends only valid cached ancestors and cascades drops forward; a fully cached upstream loop is sent whole (its own entry is optional), otherwise the loop and dependents are left for the platform to run; target unit is excluded; record caches ancestors that ran and evicts downstream results of every unit that executed",
       "path": "continuum-workbench/workflow-editor-extension/src/common/PartialRunCache.ts",
       "doc": "workbench.md"
     },
@@ -963,9 +970,16 @@
     {
       "id": "node-availability-endpoint",
       "type": "endpoint",
-      "label": "POST /api/v1/node-explorer/nodes/availability (getNodeAvailability): LIVE/EXPIRED/UNKNOWN per node id, <=500 ids, one query via NodeAvailabilityService + findAvailabilityByNodeIdIn",
+      "label": "POST /api/v1/node-explorer/nodes/availability (getNodeAvailability): LIVE/EXPIRED/UNKNOWN per node id, <=500 ids, one query via NodeAvailabilityService + findAvailabilityByNodeIdIn; 400 is a plain ProblemDetail for limit/blank/over-long id and the refused-body problem (errors/warnings) for an unreadable body or NUL, documented as ProblemDetail",
       "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/service/NodeAvailabilityService.kt",
       "doc": "architecture.md"
+    },
+    {
+      "id": "systest-ui-node-availability",
+      "type": "test",
+      "label": "suites/ui/node-availability.mjs: 13 browser scenarios, 115/115 checks pass on the round-43 build; covers banner/icons/refresh, immediate open, no dirtying or lost edits, 4-wide deduped lookup queue, Run/Play joining and timeout, tab close, and never-clicked node requests",
+      "path": "continuum-system-tests/suites/ui/node-availability.mjs",
+      "doc": "dev-environment.md"
     },
     {
       "id": "workbench-node-availability-warning",
@@ -998,14 +1012,14 @@
     {
       "id": "workbench-node-definition-refresh",
       "type": "module",
-      "label": "Pure NodeDefinitionRefresh/NodeDefinitionMerge: refresh embedded node definitions from the registry, preserve authored properties, classify lookup failures (missing 404 / rejected 4xx with DefinitionLookupError status / unavailable network, 5xx, timeout)",
+      "label": "Pure NodeDefinitionRefresh/NodeDefinitionMerge: refresh embedded node definitions from the registry, preserve authored properties, classify lookup failures (missing 404 / rejected 4xx with DefinitionLookupError status / unavailable network, 5xx, timeout); RefreshResult lists lookedUpModels; lookupRegistered maps an unusable id to not registered; exports DEFINITION_LOOKUP_TIMEOUT_MS (5 s per request, counted from when the request starts); DefinitionLookupCancelledError/isLookupCancelled end a refresh in both modes when the editor closed (not a failed lookup)",
       "path": "continuum-workbench/workflow-editor-extension/src/common/NodeDefinitionRefresh.ts",
       "doc": "workbench.md"
     },
     {
       "id": "workbench-node-definition-refresher",
       "type": "service",
-      "label": "WorkflowNodeDefinitionRefresher: exact-id getNodeDefinition lookups with in-flight dedupe, 5 s timeout on open/reload; refresh alone never dirties or writes the document",
+      "label": "WorkflowNodeDefinitionRefresher: owns the DefinitionLookupScheduler on a PQueueTaskQueue (4 at a time); refresh(nodes, mode, priority) and dispose(); one instance per WorkflowEditorWidget; refresh alone never dirties or writes the document",
       "path": "continuum-workbench/workflow-editor-extension/src/browser/service/WorkflowNodeDefinitionRefresher.ts",
       "doc": "workbench.md"
     },
@@ -1024,10 +1038,136 @@
       "doc": "workbench.md"
     },
     {
-      "id": "workbench-reload-after-lookup",
+      "id": "workbench-definition-lookup-queue",
       "type": "module",
-      "label": "Pure decideAfterLookup (apply/drop/rerun): a reload from disk that was superseded or overtaken by an edit re-runs so the changed-on-disk prompt appears",
-      "path": "continuum-workbench/workflow-editor-extension/src/common/ReloadAfterLookup.ts",
+      "label": "Pure DefinitionLookupScheduler(queue, fetchDefinition, timeoutMs): every per-node-type definition lookup (open, reload, Run, Play) through an injected TaskQueue; DEFINITION_LOOKUP_CONCURRENCY = 4; one request per node model (dedupe, a waiting background lookup is promoted when a Run needs it); 'run' priority before 'background'; timeout armed when the request starts; dispose clears the queue, cancels waiting callers and ignores late answers; refreshThroughScheduler",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/DefinitionLookupQueue.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-background-refresh",
+      "type": "module",
+      "label": "Pure startBackgroundRefresh(nodes, ports): the non-blocking open/reload refresh; returns at once, merges the answer through apply only when still current (never overwrites edits, never dirties), warns on failures, ignores cancellation, survives a throwing apply",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/BackgroundRefresh.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-use-background-definition-refresh",
+      "type": "hook",
+      "label": "useBackgroundDefinitionRefresh: mount-once effect that starts the background refresh after the first render (best-effort, background priority); apply -> WorkflowEditor.adoptDefinitions, warn -> onDefinitionWarning; a mounted flag drops answers of a closed or replaced editor",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/useBackgroundDefinitionRefresh.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-pqueue-task-queue",
+      "type": "service",
+      "label": "PQueueTaskQueue: the only file that imports p-queue; implements TaskQueue over new PQueue({concurrency}) (higher priority first, FIFO within a priority); clear() leaves the add() promises pending, the scheduler settles its own entries",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/service/PQueueTaskQueue.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "p-queue-package",
+      "type": "external",
+      "label": "p-queue ^8.1.1 (resolves 8.1.1, ESM-only, already in yarn.lock via @theia/output): direct dependency of the workflow-editor-extension; import PQueue from 'p-queue' compiles to __importDefault(require('p-queue')) under commonjs, the way @theia/output loads it; specs never import it (fake TaskQueue)",
+      "path": "continuum-workbench/workflow-editor-extension/package.json",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-start-guard",
+      "type": "module",
+      "label": "Pure StartGuard (createStartGuard/runExclusive): one in-flight guard shared by the full Run and node Play so a second click during lookups is ignored; the idempotent release token is always released in finally",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/StartGuard.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-run-preparation",
+      "type": "module",
+      "label": "Pure RunPreparation (completePreparation): merges refreshed definitions into the CURRENT nodes after the lookups and takes nodes + edges from the same moment; a refused lookup (unreachable/timeout/rejected) becomes the blocking message and nothing is started; a node type added meanwhile that the lookups did not cover (RefreshResult.lookedUpModels) refuses the start with 'The workflow changed while it was being prepared. Try again.'",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/RunPreparation.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-play-decision",
+      "type": "module",
+      "label": "Pure PlayDecision (decidePlay/decideRun): missing cached ancestors do not block Play because the platform runs them; unregistered nodes block only when they would execute; failed preparation => rejected, nothing started",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/PlayDecision.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-use-stable-value",
+      "type": "hook",
+      "label": "useStableValue(value, equal): keeps the previous reference while equal holds; used so the per-node availability lookup is not rebuilt on every drag tick",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/useStableValue.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-editor",
+      "type": "component",
+      "label": "WorkflowEditor: canvas; adoptDefinitions merges refreshed definitions into the CURRENT nodes (functional update, baseline adopted without dirtying); refreshForRun (lookups at run priority through the shared refresher, then completePreparation on the latest graph) feeds Run and Play; Run holds the shared start guard through prepare + activate and re-checks the lock after the await",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-editor/WorkflowEditor.tsx",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-editor-widget",
+      "type": "component",
+      "label": "WorkflowEditorWidget: Theia widget; open and reload render the saved workflow at once (no wait for lookups or availability, the changed-on-disk prompt does not wait either); owns one WorkflowNodeDefinitionRefresher and disposes it with the widget; onDefinitionWarning -> messageService.warn",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/widgets/workflow-editor/WorkflowEditorWidget.tsx",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-document",
+      "type": "file",
+      "label": "WorkflowDocument: saved/unsaved workflow state; adoptRefreshedNodes takes refreshed definitions as the baseline (via adoptRefreshedBaseline) without dirtying",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/widgets/workflow-editor/WorkflowDocument.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-node-explorer-service",
+      "type": "service",
+      "label": "NodeExplorerService (browser): getNodeDefinition/getDocumentation through the generated client; the node id goes through requirePathSegment; getNodeDefinition answers an id that cannot be a path segment (..) as not registered via lookupRegistered instead of throwing",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/service/NodeExplorerService.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-safe-encoding",
+      "type": "module",
+      "label": "Pure SafeEncoding: requirePathSegment/isPathSegment/encodePathSegment/rsqlQuote/mqttTopicLevel/utf8ToBase64/svgToDataUri; every path parameter built from user or workflow data goes through requirePathSegment (isPathSegment lets a lookup answer 'not found' instead of throwing)",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/SafeEncoding.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-flow-variable-presentation",
+      "type": "module",
+      "label": "Pure FlowVariablePresentation: buildFlowVariablesQuery (request body), flowVariablesQueryKey (what the answer depends on), response presentation helpers",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/FlowVariablePresentation.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-workflow-request-model",
+      "type": "module",
+      "label": "Pure normalizeWorkflowForRequest (WorkflowRequestModel.ts): every workflow sent to the platform gets the fields ContinuumWorkflowModel requires - workflow name/version, node type/position/width/height/selected/data.description/title/nodeModel, edge sourceHandle/targetHandle - filled with neutral defaults, keeps given values, drops explicit nulls the model refuses, never invents ids, never mutates its input (the saved .cwf keeps no defaults); fixes the 400 for a palette-dropped, never-clicked node",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/WorkflowRequestModel.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-api-clients",
+      "type": "file",
+      "label": "ApiClients.ts: the typescript-axios clients (validateStatus always true), reply() -> HttpReply, toWorkflowModel(workflow) = normalizeWorkflowForRequest at the service boundary for start, partial start, validate, schedule and flow variables",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/service/ApiClients.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-flow-variables-service",
+      "type": "service",
+      "label": "FlowVariablesService: POST flow-variables through the generated client with a per-request-key answer cache (20 entries); rejects with a safe message",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/service/FlowVariablesService.ts",
+      "doc": "workbench.md"
+    },
+    {
+      "id": "workbench-use-flow-variables",
+      "type": "hook",
+      "label": "useFlowVariables: debounced (300 ms) server question for a node's readable flow variables; asks again only when the query key (graph shape, target, stored variables) changes",
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/node-dialog/useFlowVariables.ts",
       "doc": "workbench.md"
     }
   ],
@@ -2183,6 +2323,51 @@
       "type": "links-to"
     },
     {
+      "from": "docs-partial-runs",
+      "to": "workbench-background-refresh",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-runs",
+      "to": "workbench-definition-lookup-queue",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-runs",
+      "to": "workbench-workflow-request-model",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-run-editor-guide",
+      "to": "docs-partial-runs",
+      "type": "links-to"
+    },
+    {
+      "from": "docs-partial-run-editor-guide",
+      "to": "workbench-partial-run-cache",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-run-editor-guide",
+      "to": "workbench-background-refresh",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-run-editor-guide",
+      "to": "workbench-definition-lookup-queue",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-run-editor-guide",
+      "to": "workbench-workflow-request-model",
+      "type": "documents"
+    },
+    {
+      "from": "docs-partial-run-editor-guide",
+      "to": "workbench-node-availability-warning",
+      "type": "documents"
+    },
+    {
       "from": "partial-workflow-endpoint",
       "to": "node-output-reference-resolver",
       "type": "seeds-record-read-by"
@@ -2344,9 +2529,214 @@
       "type": "uses"
     },
     {
-      "from": "workbench-reload-after-lookup",
+      "from": "workbench-node-definition-refresher",
+      "to": "workbench-definition-lookup-queue",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-node-definition-refresher",
+      "to": "workbench-pqueue-task-queue",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-pqueue-task-queue",
+      "to": "workbench-definition-lookup-queue",
+      "type": "implements"
+    },
+    {
+      "from": "workbench-pqueue-task-queue",
+      "to": "p-queue-package",
+      "type": "depends-on"
+    },
+    {
+      "from": "workbench-definition-lookup-queue",
+      "to": "workbench-node-definition-refresh",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-background-refresh",
+      "to": "workbench-node-definition-refresh",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-background-definition-refresh",
+      "to": "workbench-background-refresh",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-background-definition-refresh",
       "to": "workbench-node-definition-refresher",
-      "type": "follows"
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-use-background-definition-refresh",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-node-definition-refresher",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-start-guard",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-play-decision",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-editor-run",
+      "to": "workbench-run-preparation",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-play-decision",
+      "to": "workbench-run-preparation",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-play-decision",
+      "to": "workbench-partial-run-cache",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-play-decision",
+      "to": "workbench-unregistered-node-block",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-run-preparation",
+      "to": "workbench-node-definition-refresh",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-use-editor-run",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-start-guard",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-run-preparation",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-play-decision",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-use-stable-value",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-node-availability-warning",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor",
+      "to": "workbench-node-definition-refresher",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor-widget",
+      "to": "workbench-workflow-editor",
+      "type": "renders"
+    },
+    {
+      "from": "workbench-workflow-editor-widget",
+      "to": "workbench-node-definition-refresher",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-editor-widget",
+      "to": "workbench-workflow-document",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-workflow-document",
+      "to": "workbench-workflow-baseline",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-node-definition-refresher",
+      "to": "workbench-node-explorer-service",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-node-explorer-service",
+      "to": "node-definition-endpoint",
+      "type": "calls"
+    },
+    {
+      "from": "workbench-node-explorer-service",
+      "to": "workbench-safe-encoding",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-api-clients",
+      "to": "workbench-workflow-request-model",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-flow-variables-service",
+      "to": "workbench-api-clients",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-flow-variables-service",
+      "to": "flow-variable-availability-endpoint",
+      "type": "calls"
+    },
+    {
+      "from": "workbench-flow-variables-service",
+      "to": "workbench-flow-variable-presentation",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-flow-variables",
+      "to": "workbench-flow-variable-presentation",
+      "type": "uses"
+    },
+    {
+      "from": "workbench-use-flow-variables",
+      "to": "workbench-flow-variables-service",
+      "type": "uses"
+    },
+    {
+      "from": "systest-ui-node-availability",
+      "to": "workbench-use-node-availability-warning",
+      "type": "tests"
+    },
+    {
+      "from": "systest-ui-node-availability",
+      "to": "node-availability-endpoint",
+      "type": "intercepts"
+    },
+    {
+      "from": "systest-ui-node-availability",
+      "to": "workbench-background-refresh",
+      "type": "verifies"
+    },
+    {
+      "from": "systest-ui-node-availability",
+      "to": "workbench-definition-lookup-queue",
+      "type": "verifies"
+    },
+    {
+      "from": "systest-ui-node-availability",
+      "to": "workbench-workflow-request-model",
+      "type": "verifies"
     }
   ]
 }
