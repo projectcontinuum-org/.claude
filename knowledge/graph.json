@@ -1169,6 +1169,13 @@
       "label": "useFlowVariables: debounced (300 ms) server question for a node's readable flow variables; asks again only when the query key (graph shape, target, stored variables) changes",
       "path": "continuum-workbench/workflow-editor-extension/src/browser/components/node-dialog/useFlowVariables.ts",
       "doc": "workbench.md"
+    },
+    {
+      "id": "platform-code-formatting",
+      "type": "process",
+      "label": "Spotless 8.12.0 + ktlint 1.8.0 on every platform-core module (rules in root build.gradle.kts ktlintRules; spotlessApply reformats, spotlessCheck verifies; spotlessCheck is part of check/build and the Unit Tests CI workflow; the whole code base was reformatted once in CONTNM-195)",
+      "path": "continuum-platform-core/build.gradle.kts",
+      "doc": "dev-environment.md"
     }
   ],
   "edges": [
@@ -2737,6 +2744,11 @@
       "from": "systest-ui-node-availability",
       "to": "workbench-workflow-request-model",
       "type": "verifies"
+    },
+    {
+      "from": "platform-core",
+      "to": "platform-code-formatting",
+      "type": "enforces"
     }
   ]
 }
