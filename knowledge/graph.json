@@ -166,6 +166,13 @@
       "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/loop/LoopRunner.kt"
     },
     {
+      "id": "loop-state-transitions",
+      "type": "file",
+      "label": "LoopStateTransitions (extracted from LoopRunner: terminal-state, skip and descendant-cleanup methods)",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/workflow/loop/LoopStateTransitions.kt",
+      "doc": "workflows-and-loops.md"
+    },
+    {
       "id": "loop-runtime-data-initializer",
       "type": "file",
       "label": "LoopRuntimeDataInitializer (clears request-supplied loop runtime fields before the first workflow update)",
@@ -450,6 +457,18 @@
       "type": "file",
       "label": "NodeRunStorageLayout (pure storage paths by workflow id, node id and execution folder; forWorkflow(workflowId, nodeId, executionFolder, cacheStoragePath); node id must pass commons NodeIdRule ^[A-Za-z0-9_]{1,64}$ plus folder checks; execution folder must match ExecutionFolderName; workflow ids: no separators/dots/control chars)",
       "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/activity/NodeRunStorageLayout.kt"
+    },
+    {
+      "id": "node-storage-transfer",
+      "type": "file",
+      "label": "NodeStorageTransfer (S3 download/upload, local folder management, row counting for default flow variables; extracted from ContinuumNodeActivity for modularity)",
+      "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/activity/NodeStorageTransfer.kt"
+    },
+    {
+      "id": "node-progress-controller",
+      "type": "file",
+      "label": "NodeProgressController (heartbeat scheduler, rate-limited progress callback, BUSY signal, ActivityCancellation; extracted from ContinuumNodeActivity for modularity)",
+      "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/activity/NodeProgressController.kt"
     },
     {
       "id": "node-output-id-rules",
@@ -1176,6 +1195,13 @@
       "label": "Spotless 8.12.0 + ktlint 1.8.0 on every platform-core module (rules in root build.gradle.kts ktlintRules; spotlessApply reformats, spotlessCheck verifies; spotlessCheck is part of check/build and the Unit Tests CI workflow; the whole code base was reformatted once in CONTNM-195)",
       "path": "continuum-platform-core/build.gradle.kts",
       "doc": "dev-environment.md"
+    },
+    {
+      "id": "platform-detekt-static-analysis",
+      "type": "process",
+      "label": "Detekt 1.23.8 static analysis plugin for platform-core (built-in rule sets only: complexity, potential-bugs, code-smell, empty-code, exceptions, naming, performance, coroutines, documentation, libraries; detekt-formatting excluded to avoid conflict with Spotless/ktlint 1.8.0; detekt-springboot does NOT exist on Maven Central, verified 2026-12-10; detekt-bom stopped at 1.18.1 so direct version references needed; Spring Boot idioms via config tuning not a separate artifact; config at config/detekt/detekt.yml; user decision: fix every violation then enforce, no baseline; plugin applied in allprojects mirroring Spotless; all 294 baseline violations fixed by BE-2..BE-10; config tuning pass (BE-12) applied: LargeClass excludes test sources, LongParameterList constructorThreshold 9 / functionThreshold 7, TooManyFunctions stays at 15; MaxLineLength and MagicNumber disabled; ./gradlew detekt passes clean with 0 violations across all 10 modules; wired into check/build and the Unit Tests CI workflow (BE-13, verified 2026-12-10); reports XML + SARIF in build/reports/detekt/; CI uploads them as artifacts on failure)",
+      "path": "continuum-platform-core/build.gradle.kts",
+      "doc": "dev-environment.md"
     }
   ],
   "edges": [
@@ -1308,6 +1334,12 @@
       "from": "loop-runner",
       "to": "loop-node",
       "type": "implements"
+    },
+    {
+      "from": "loop-runner",
+      "to": "loop-state-transitions",
+      "type": "delegates-terminal-and-skip",
+      "via": "finish, fail, skip, skipBecauseNothingRan, finishWithoutIterations, beginIteration and descendant cleanup"
     },
     {
       "from": "loop-node-ui",
@@ -2748,6 +2780,11 @@
     {
       "from": "platform-core",
       "to": "platform-code-formatting",
+      "type": "enforces"
+    },
+    {
+      "from": "platform-core",
+      "to": "platform-detekt-static-analysis",
       "type": "enforces"
     }
   ]
