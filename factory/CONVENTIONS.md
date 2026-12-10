@@ -57,6 +57,8 @@ artifact for the orchestrator).
   6. reporter             → REPORT.md
   7. committer            → 10-commit.md         (only when the user asks; one confirmed commit + push per repo,
                                                   title "CONTNM-XXXX: {Message}")
+  8. pr-raiser            → 11-pr.md             (only when the user asks; one `gh pr create` per confirmed, pushed repo,
+                                                  house PR template, title "CONTNM-XXXX: {Message}")
 ```
 
 The orchestrator is the `/factory` skill running in the main conversation. Subagents cannot ask the user questions or
@@ -150,7 +152,7 @@ backend task that updates the committed spec.
    only when Maven Central is reachable and a dependency is genuinely missing (and the local policy allows it).
 8. **No git writes**: never commit, push, reset, stash, rebase or switch branches. The orchestrator handles branches only
    with the user's consent. The one exception is `factory-committer` (step 7), which commits and pushes only the repos the
-   user confirmed, as the git identity the user gave (saved in `.factory/git-identity.md`), with a title of the form `CONTNM-XXXX: {Message}`, never force-pushes and never prints a git token. Use `git diff` / `git status` freely. `bootstrap.sh` cloning a missing repo is allowed.
+   user confirmed, as the git identity the user gave (saved in `.factory/git-identity.md`), with a title of the form `CONTNM-XXXX: {Message}`, never force-pushes and never prints a git token. `factory-pr-raiser` (step 8) only runs `gh pr create` for pushed branches the user confirmed. Use `git diff` / `git status` freely. `bootstrap.sh` cloning a missing repo is allowed.
 9. **No destructive shell**: no `rm -rf`, no `docker compose down -v` / `make down` on a stack you did not start; use
    fresh temp dirs (`mktemp -d`) instead of cleaning old ones. Stop processes you started by PID.
 10. **Tool refusals**: if the harness refuses a command (permission or auto-mode block), do not retry variants of it —

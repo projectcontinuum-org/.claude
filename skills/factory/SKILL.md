@@ -39,7 +39,7 @@ verified facts only, and apply the `## Knowledge updates` lists that expert and 
 Agents (in `.claude/agents/`, launched with the Agent tool by `subagent_type`):
 `factory-product-manager`, `factory-planner`, `factory-backend-developer`, `factory-frontend-developer`,
 `factory-backend-system-tester`, `factory-frontend-tester`, `factory-backend-expert`, `factory-frontend-expert`,
-`factory-technical-writer`, `factory-reporter`, and — only when the user asks to commit and push — `factory-committer`.
+`factory-technical-writer`, `factory-reporter`, and — only when the user asks to commit and push — `factory-committer`, `factory-pr-raiser` (only when the user asks to raise a pull request).
 
 ## Shell Command Execution (for Agents)
 
@@ -91,6 +91,7 @@ The user does not read the artifacts while answering, so factory IDs mean nothin
 - `/factory status <task-id>` → read `.factory/<task-id>/state.md`, summarise.
 - `/factory resume <task-id>` → read `state.md`, continue from the recorded phase.
 - `/factory commit <task-id> [message]` → only Phase 7 (commit and push the finished changes).
+- `/factory pr <task-id> [title]` → only Phase 8 (open a pull request for the pushed branch).
 - `/factory <requirement>` → full run below.
 
 The artifact key is normally a task ticket from the primary touched repository branch, such as `CONTNM-180`.
@@ -222,6 +223,14 @@ Never start this phase on your own, and never commit or push in any other phase.
    and, when a switch function was used, any global git setting it changed (`GIT_CONT` unsets the global
    `core.hooksPath`) and its token advice once. Record the result in `state.md` and apply its `## Knowledge updates`.
    Committing the `.claude` repo happens only through this phase, with the user's confirmation like any other repo.
+
+## Phase 8 — Raise pull request (only when the user asks)
+
+Never start on your own. Runs after Phase 7 (branch pushed) or alone as `/factory pr <task-id> [title]`.
+1. Launch `factory-pr-raiser` in mode `prepare`; show the user, per repo, base ← head, title and body, and flags
+   (guessed issue number, unticked checkboxes, existing PR, unpushed branch).
+2. Ask one form: yes/no per repo, plus title/body edits. Never raise a PR for an unconfirmed repo.
+3. Launch it in mode `execute` with the confirmed title and body; report the PR URLs and record them in `state.md`.
 
 ## Rules
 
