@@ -206,7 +206,7 @@
     {
       "id": "kotlin-script-node",
       "type": "file",
-      "label": "KotlinScriptNodeModel + ScriptFlowVariables",
+      "label": "KotlinScriptNodeModel (thin delegate to KotlinRowScript + ScriptRow since CONTNM-203: script compiled once with the Kotlin scripting host, typed row/flow properties, no JSR-223; a no-value script writes an empty script_result string because the writer rejects null cells; tests KotlinRowScriptTest, KotlinScriptRealWriterTest, KotlinScriptLargeTableTest) + ScriptFlowVariables; see kotlin-script-2-4-regression",
       "path": "continuum-feature-base/features/continuum-feature-analytics/src/main/kotlin/org/projectcontinuum/feature/base/analytics/node/KotlinScriptNodeModel.kt"
     },
     {
@@ -1202,6 +1202,62 @@
       "label": "Detekt 1.23.8 static analysis plugin for platform-core (built-in rule sets only: complexity, potential-bugs, code-smell, empty-code, exceptions, naming, performance, coroutines, documentation, libraries; detekt-formatting excluded to avoid conflict with Spotless/ktlint 1.8.0; detekt-springboot does NOT exist on Maven Central, verified 2026-12-10; detekt-bom stopped at 1.18.1 so direct version references needed; Spring Boot idioms via config tuning not a separate artifact; config at config/detekt/detekt.yml; user decision: fix every violation then enforce, no baseline; plugin applied in allprojects mirroring Spotless; all 294 baseline violations fixed by BE-2..BE-10; config tuning pass (BE-12) applied: LargeClass excludes test sources, LongParameterList constructorThreshold 9 / functionThreshold 7, TooManyFunctions stays at 15; MaxLineLength and MagicNumber disabled; ./gradlew detekt passes clean with 0 violations across all 10 modules; wired into check/build and the Unit Tests CI workflow (BE-13, verified 2026-12-10); reports XML + SARIF in build/reports/detekt/; CI uploads them as artifacts on failure)",
       "path": "continuum-platform-core/build.gradle.kts",
       "doc": "dev-environment.md"
+    },
+    {
+      "id": "platform-boot-4-2-java-25-migration",
+      "type": "concept",
+      "label": "CONTNM-203 (2026-12-11, IMPLEMENTED on branch CONTNM-203, uncommitted): platform-core 0.0.23 + gradle plugin + feature-base 0.0.10/-cheminformatics 0.0.8/-knime 0.0.4 (+ workbench generated clients, docs, charts, CI, system-tests compose) moved from Spring Boot 4.0.6/Kotlin 2.2.0/Java 21/Gradle 8.14 to Boot 4.2.0/Kotlin 2.4.21/Java 25/Gradle 9.9.4, with springdoc 3.2.1, Spring AI 2.1.0, Temporal 1.42.0 and detekt removed. Verified: platform-core build green on JDK 25, feature repos green, system tests on locally built images, expert review round 2 APPROVED. Behaviour fixes: forwarded prefix config, ProblemDetail instance interceptor (problem-detail-instance-config), Temporal workflowId null handling (fail-fast in ContinuumNodeActivity/KnimeNodeModel.run), Kotlin Script rewrite (compile once + ScriptRow, empty cell for no-value). Boot 4.2 BOM forces protobuf-java 4.36.2: pinned back to 3.25.8 in commons/starter, in the plugin (ContinuumProtobufPinTest) and in the knime scheduler. jib 3.5.5 for Java 25 bytecode. Scope extension 2 (2026-12-12, DONE, APPROVED, still uncommitted): continuum-feature-ai and continuum-feature-template also migrated to Gradle 9.9.4/JDK 25/platform 0.0.23 (feature-ai: 82 tests; feature-template: 13 tests, NodeData constructor fix, see feature-ai-worker-base-0-0-3 and template-nodedata-18-arg-fix). Version-bump rule for this ticket: bump a version number only if it is already released/published; feature-ai featureVersion stays 0.0.8 (unreleased) and feature-template featureVersion stays 0.0.2 (no release tags at all). NOT VERIFIED: real CI on JDK 25, publishing, full knime/feature-ai-worker base images, KNIME on Java 25, UI/load suites",
+      "path": ".factory/CONTNM-203/REPORT.md",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "platform-gradle-plugin",
+      "type": "module",
+      "label": "continuum-gradle-plugin (org.projectcontinuum.feature convention plugin): holds the Boot/Cloud/Temporal/AWS/Jackson/Kotlin/toolchain/jib defaults consumed by the continuum-feature-* repos (ContinuumFeatureBase.kt:20-30, toolchain 21 at :72; ContinuumExtension.kt:37; depends on spring-boot-gradle-plugin, kotlin-gradle-plugin, kotlin-allopen, jib-gradle-plugin 3.4.1); today the jar is class version 69 (Java 25 bytecode, CONTNM-203) with Boot 4.2.0/Cloud 2026.0.0/Kotlin 2.4.21/Temporal 1.42.0/jib 3.5.5 defaults and eclipse-temurin:25-jre; it pins protobuf-java 3.25.8 before the Boot BOM import (ContinuumProtobufPinTest); as of CONTNM-203 scope extension 2, all five feature repos (base, ai, cheminformatics, knime, template) consume it on Gradle 9.9.4/platform 0.0.23",
+      "path": "continuum-platform-core/continuum-gradle-plugin",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "kotlin-script-2-4-regression",
+      "type": "concept",
+      "label": "Kotlin 2.4 JSR-223 (K2 REPL) pitfall: bindings become properties typed by the value's runtime class and bound to the FIRST eval's Bindings object (a fresh Bindings per row returns row 1's values; private JDK map classes fail to compile) and every eval keeps a snippet (heap +1.5 MB/row). Verified fix in a throwaway copy: compile once with BasicJvmScriptingHost, row as public ScriptRow (Map<String, Any> delegate), flow as typed provided property: 36 script tests pass, 20 000 rows in 120 s at ~377 MB",
+      "path": "continuum-feature-base/features/continuum-feature-analytics/src/main/kotlin/org/projectcontinuum/feature/base/analytics/node/KotlinScriptNodeModel.kt",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "knime-base-image",
+      "type": "file",
+      "label": "continuum-feature-knime base image (Dockerfile pins eclipse-temurin JRE stage and a gradle target-installer stage by digest; VERSION r-5.12.0-114-jre25-1 since CONTNM-203 (was r-5.12.0-114-jre21-2; Dockerfile uses the Temurin 25 JRE, gradle:9.9-jdk25-noble@sha256 for the target-installer stage and asserts the JRE is 25; the image must be published by build-base-image.yml before the knime worker is built); worker jib uses projectcontinuum/continuum-feature-knime-base:$baseImageVersion; KNIME runs as its own process with its own JRE; full image build needs the multi-GB knime-lts-full pull, not built locally)",
+      "path": "continuum-feature-knime/base-image/Dockerfile",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "problem-detail-instance-config",
+      "type": "file",
+      "label": "config.ProblemDetailInstanceConfig: Spring Framework 7.1 ErrorResponse.Interceptor (WebMvcConfigurer.addErrorResponseInterceptors) that fills ProblemDetail.instance with the request path, because Boot 4.2 no longer does; three identical copies (api-server, cluster-manager, credentials-server; commons has no spring-webmvc); tests ProblemDetailInstanceConfigTest + ProblemDetailInstanceHttpTest (MockMvc incl. unknown path 404, 405, 415); runtime-verified by system-tests suites/api/forwarded-prefix.js",
+      "path": "continuum-platform-core/continuum-api-server/src/main/kotlin/org/projectcontinuum/core/api/server/config/ProblemDetailInstanceConfig.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "jre-only-compose-healthcheck",
+      "type": "concept",
+      "label": "The eclipse-temurin:25-jre service images have bash but no curl/wget, so the system-tests compose healthchecks for api-server, credentials-server and cluster-manager use an exec-form bash /dev/tcp HTTP/1.0 GET of /actuator/health that requires 'HTTP/1.[01] 200' (Docker timeout kills a silent server); Helm charts use kubelet httpGet probes and are unaffected; continuum-feature-template's compose copy was given the identical probe string in CONTNM-203 scope extension 2 (api-server and credentials-server services; the remaining curl healthcheck there is on the third-party schema-registry image, left alone)",
+      "path": "continuum-system-tests/docker/docker-compose.yml",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "feature-ai-worker-base-0-0-3",
+      "type": "file",
+      "label": "continuum-feature-ai worker base image (docker/agent-worker-base/Dockerfile + VERSION.txt): bumped 0.0.2 -> 0.0.3 in CONTNM-203 scope extension 2 because 0.0.2 was already published to Docker Hub (projectcontinuum/continuum-feature-ai-worker-base:0.0.2, pushed 2026-11-11); the JRE stage moved from eclipse-temurin:21-jre to eclipse-temurin:25-jre (keeps Claude Code CLI, shell tools, python3/Unsloth venv); worker/build.gradle.kts and .github/workflows/worker-base-image.yml both read VERSION.txt so no tag is hardcoded elsewhere; 0.0.3 must be published before :worker:jibBuildTar can run without a -PworkerBaseImage override (0.0.3 manifest does not exist yet); feature-ai's own featureVersion stayed at 0.0.8 (unreleased, latest tag release/0.0.7) per the ticket's version-bump rule",
+      "path": "continuum-feature-ai/docker/agent-worker-base/Dockerfile",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "template-nodedata-18-arg-fix",
+      "type": "concept",
+      "label": "continuum-feature-template's HelloJavaNodeModel.java (Java node sample) failed to compile against platform-core 0.0.23 because NodeData's constructor grew from 15 to 18 positional args. Verified order: id, description, title, subTitle, icon, nodeModel, busy, inputs, outputs, properties, propertiesSchema, propertiesUISchema, status, nodeProgress, iterationCount, maxIterations, retryOptions, collapsed. Fix passes null for iterationCount/maxIterations (backend-owned runtime state) and collapsed (nullable Boolean), matching Kotlin named/default-argument callers which are unaffected. Documented in continuum-platform-core RELEASE_NOTES_v0.0.23.md and in continuum-docs step-4-write-your-node.md/recipes.md/ecosystem/gradle-plugin.md's migration checklist. feature-template's own featureVersion stayed at 0.0.2 (no release tags exist) per the ticket's version-bump rule",
+      "path": "continuum-feature-template/.../HelloJavaNodeModel.java",
+      "doc": "architecture.md"
     }
   ],
   "edges": [
@@ -2786,6 +2842,101 @@
       "from": "platform-core",
       "to": "platform-detekt-static-analysis",
       "type": "enforces"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "platform-core",
+      "type": "migrates"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "platform-gradle-plugin",
+      "type": "changes-defaults-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "platform-detekt-static-analysis",
+      "type": "removes"
+    },
+    {
+      "from": "platform-gradle-plugin",
+      "to": "feature-base",
+      "type": "consumed-by"
+    },
+    {
+      "from": "platform-gradle-plugin",
+      "to": "feature-knime",
+      "type": "consumed-by"
+    },
+    {
+      "from": "platform-gradle-plugin",
+      "to": "platform-core",
+      "type": "part-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "kotlin-script-2-4-regression",
+      "type": "uncovers"
+    },
+    {
+      "from": "kotlin-script-2-4-regression",
+      "to": "kotlin-script-node",
+      "type": "breaks-and-requires-rewrite-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "knime-base-image",
+      "type": "changes-jre-of"
+    },
+    {
+      "from": "knime-base-image",
+      "to": "feature-knime",
+      "type": "part-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "workbench-api-clients",
+      "type": "requires-regeneration-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "problem-detail-instance-config",
+      "type": "adds"
+    },
+    {
+      "from": "problem-detail-instance-config",
+      "to": "api-server",
+      "type": "part-of"
+    },
+    {
+      "from": "problem-detail-instance-config",
+      "to": "credentials-server",
+      "type": "part-of"
+    },
+    {
+      "from": "problem-detail-instance-config",
+      "to": "cluster-manager",
+      "type": "part-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "jre-only-compose-healthcheck",
+      "type": "requires"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "feature-ai-worker-base-0-0-3",
+      "type": "changes-jre-of"
+    },
+    {
+      "from": "platform-boot-4-2-java-25-migration",
+      "to": "template-nodedata-18-arg-fix",
+      "type": "uncovers"
+    },
+    {
+      "from": "jre-only-compose-healthcheck",
+      "to": "system-tests",
+      "type": "part-of"
     }
   ]
 }
