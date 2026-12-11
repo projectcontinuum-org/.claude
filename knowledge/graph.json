@@ -21,6 +21,12 @@
       "doc": "architecture.md"
     },
     {
+      "id": "feature-knime",
+      "type": "repo",
+      "label": "continuum-feature-knime",
+      "doc": "architecture.md"
+    },
+    {
       "id": "system-tests",
       "type": "repo",
       "label": "continuum-system-tests",
@@ -89,6 +95,18 @@
       "type": "module",
       "label": "continuum-message-bridge",
       "path": "continuum-platform-core/continuum-message-bridge"
+    },
+    {
+      "id": "knime-base-unincluded",
+      "type": "module",
+      "label": "continuum-knime-base source project (not included by root settings.gradle.kts)",
+      "path": "continuum-platform-core/continuum-knime-base"
+    },
+    {
+      "id": "knime-target-installer",
+      "type": "module",
+      "label": "Standalone Kotlin Gradle build for KNIME base-image setup",
+      "path": "continuum-feature-knime/base-image/knime-target-installer"
     },
     {
       "id": "api-server",
@@ -1492,6 +1510,16 @@
       "from": "platform-core",
       "to": "message-bridge",
       "type": "contains"
+    },
+    {
+      "from": "platform-core",
+      "to": "knime-base-unincluded",
+      "type": "contains-unincluded-project"
+    },
+    {
+      "from": "feature-knime",
+      "to": "knime-target-installer",
+      "type": "contains-standalone-build"
     },
     {
       "from": "platform-core",

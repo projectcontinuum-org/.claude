@@ -123,7 +123,26 @@ and required flags: `../factory/repos.txt`. Stack table and house rules: `../fac
 | `continuum-message-bridge` | Consumes workflow updates → MQTT to the UI and `workflow_runs.data` in Postgres (`WorkflowExecutionSnapshotToDbSyncHandler`). |
 | `continuum-api-server` | REST API (OpenAPI committed at `docs/api/continuum-api-server.openapi.yaml`), node registry, runs, outputs. |
 | `continuum-credentials-server`, `continuum-cluster-manager` | Credentials store/UI; worker cluster management. |
-| `continuum-gradle-plugin`, `continuum-avro-schemas`, `continuum-knime-base` | Build tooling, Avro, KNIME translation. The plugin sets `protobuf-java.version` 3.25.8 before importing the Boot BOM (guarded by `ContinuumProtobufPinTest`) so feature workers keep protobuf 3.25.x. |
+| `continuum-gradle-plugin`, `continuum-avro-schemas` | Build tooling and Avro. The plugin sets `protobuf-java.version` 3.25.8 before importing the Boot BOM (guarded by `ContinuumProtobufPinTest`) so feature workers keep protobuf 3.25.x. |
+
+### Kotlin Gradle project boundaries (verified 2026-12-11)
+
+The root `settings.gradle.kts` files include these Kotlin compilation projects:
+
+| Repository | Kotlin projects in its root build |
+|------------|----------------------------------|
+| `continuum-platform-core` | `continuum-commons`, `continuum-message-bridge`, `continuum-worker-springboot-starter`, `continuum-api-server`, `continuum-orchestration-service`, `continuum-loop-condition`, `continuum-gradle-plugin` (Kotlin DSL), `continuum-cluster-manager`, `continuum-credentials-server` |
+| `continuum-feature-base` | `features/continuum-feature-analytics`, `worker` |
+| `continuum-feature-ai` | `features/continuum-feature-unsloth`, `features/continuum-feature-claude`, `worker` |
+| `continuum-feature-cheminformatics` | `features/continuum-feature-rdkit`, `worker` |
+| `continuum-feature-knime` | `features/continuum-feature-knime-executor`, `worker`, `scheduler` |
+| `continuum-feature-template` | `features/continuum-feature-hello`, `worker` |
+
+`continuum-platform-core/continuum-avro-schemas` is included but Java-only. The `continuum-platform-core/continuum-knime-base`
+directory has a Kotlin build script and Kotlin source, but is **not included** by the root settings and is not part of the
+standard core build. The template's `features/continuum-feature-hello-java` is Java-only. KNIME's
+`base-image/knime-target-installer` is a separate, self-contained Kotlin Gradle build (its own settings file), invoked
+from the base-image Dockerfile rather than included in the repository's root build.
 
 Boot 4.2 / Spring Framework 7.1 behaviours in the services (CONTNM-203, verified): `X-Forwarded-Prefix` is honoured only with `server.request.header.forwarded.strategy: framework` + `use-prefix: true` (api-server and credentials-server `application.yml`; `server.forward-headers-strategy` is deprecated, not removed); `ProblemDetail.instance` is no longer filled automatically, so api-server, cluster-manager and credentials-server each have an identical `config.ProblemDetailInstanceConfig` (an `ErrorResponse.Interceptor` registered with `WebMvcConfigurer.addErrorResponseInterceptors`, applied in the message-converter processors and `ExceptionHandlerExceptionResolver`; commons has no spring-webmvc, hence the copies). `ContinuumNodeActivity` and `KnimeNodeModel.run` fail non-retriably when Temporal 1.42 reports no workflow id (`ActivityInfo.workflowId` is `String?`); `?: ""` remains only for diagnostic labels.
 
