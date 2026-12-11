@@ -7,7 +7,7 @@ and required flags: `../factory/repos.txt`. Stack table and house rules: `../fac
 
 | Repo | Role |
 |------|------|
-| `continuum-platform-core` | Kotlin 2.2 / Spring Boot 4 / Temporal / Kafka / Gradle (JDK 21). All backend services. |
+| `continuum-platform-core` | Kotlin 2.4.21 / Spring Boot 4.2.0 / Cloud 2026.0.0 / Temporal 1.42.0 / Java 25 / Gradle 9.9.4 (CONTNM-203, platform 0.0.23, implemented on branch CONTNM-203; see dev-environment.md). All backend services. |
 | `continuum-workbench` | Theia IDE + React 18 + React Flow + JSONForms (Yarn 1.22, Node 24 via nvm). |
 | `continuum-feature-base` (+ `-ai`, `-cheminformatics`, `-knime`, `-template`) | Worker images with `@ContinuumNode` node models. Base nodes live in `features/continuum-feature-analytics`. |
 | `continuum-system-tests` | k6 API suites + headless-browser UI suites; `docker/docker-compose.yml` is the local full stack (postgres, temporal, mosquitto, nginx, services). |
@@ -123,7 +123,28 @@ and required flags: `../factory/repos.txt`. Stack table and house rules: `../fac
 | `continuum-message-bridge` | Consumes workflow updates → MQTT to the UI and `workflow_runs.data` in Postgres (`WorkflowExecutionSnapshotToDbSyncHandler`). |
 | `continuum-api-server` | REST API (OpenAPI committed at `docs/api/continuum-api-server.openapi.yaml`), node registry, runs, outputs. |
 | `continuum-credentials-server`, `continuum-cluster-manager` | Credentials store/UI; worker cluster management. |
-| `continuum-gradle-plugin`, `continuum-avro-schemas`, `continuum-knime-base` | Build tooling, Avro, KNIME translation. |
+| `continuum-gradle-plugin`, `continuum-avro-schemas` | Build tooling and Avro. The plugin sets `protobuf-java.version` 3.25.8 before importing the Boot BOM (guarded by `ContinuumProtobufPinTest`) so feature workers keep protobuf 3.25.x. |
+
+### Kotlin Gradle project boundaries (verified 2026-12-11)
+
+The root `settings.gradle.kts` files include these Kotlin compilation projects:
+
+| Repository | Kotlin projects in its root build |
+|------------|----------------------------------|
+| `continuum-platform-core` | `continuum-commons`, `continuum-message-bridge`, `continuum-worker-springboot-starter`, `continuum-api-server`, `continuum-orchestration-service`, `continuum-loop-condition`, `continuum-gradle-plugin` (Kotlin DSL), `continuum-cluster-manager`, `continuum-credentials-server` |
+| `continuum-feature-base` | `features/continuum-feature-analytics`, `worker` |
+| `continuum-feature-ai` | `features/continuum-feature-unsloth`, `features/continuum-feature-claude`, `worker` |
+| `continuum-feature-cheminformatics` | `features/continuum-feature-rdkit`, `worker` |
+| `continuum-feature-knime` | `features/continuum-feature-knime-executor`, `worker`, `scheduler` |
+| `continuum-feature-template` | `features/continuum-feature-hello`, `worker` |
+
+`continuum-platform-core/continuum-avro-schemas` is included but Java-only. The `continuum-platform-core/continuum-knime-base`
+directory has a Kotlin build script and Kotlin source, but is **not included** by the root settings and is not part of the
+standard core build. The template's `features/continuum-feature-hello-java` is Java-only. KNIME's
+`base-image/knime-target-installer` is a separate, self-contained Kotlin Gradle build (its own settings file), invoked
+from the base-image Dockerfile rather than included in the repository's root build.
+
+Boot 4.2 / Spring Framework 7.1 behaviours in the services (CONTNM-203, verified): `X-Forwarded-Prefix` is honoured only with `server.request.header.forwarded.strategy: framework` + `use-prefix: true` (api-server and credentials-server `application.yml`; `server.forward-headers-strategy` is deprecated, not removed); `ProblemDetail.instance` is no longer filled automatically, so api-server, cluster-manager and credentials-server each have an identical `config.ProblemDetailInstanceConfig` (an `ErrorResponse.Interceptor` registered with `WebMvcConfigurer.addErrorResponseInterceptors`, applied in the message-converter processors and `ExceptionHandlerExceptionResolver`; commons has no spring-webmvc, hence the copies). `ContinuumNodeActivity` and `KnimeNodeModel.run` fail non-retriably when Temporal 1.42 reports no workflow id (`ActivityInfo.workflowId` is `String?`); `?: ""` remains only for diagnostic labels.
 
 ## Runtime data flow
 
@@ -394,9 +415,9 @@ mandatory; no git writes by agents.
 - Pitfall: any time-based expiry must use the Kafka record time, not bridge processing time, or a replayed backlog revives
   dead workers; and a bridge outage longer than the TTL empties the palette until the next heartbeat.
 - Verified while planning CONTNM-185 (pitfalls): `insertCategoryIfAbsent` (`INSERT … ON CONFLICT DO NOTHING RETURNING id`) burns a BIGSERIAL
-  value even when the category exists, so per-heartbeat registration should look the category up first. The feature repos
-  (base, ai, cheminformatics, knime) pin `continuumPlatformVersion` to the platform version being prepared (0.0.23); the template
-  repo pins an older one (0.0.21). `continuum-system-tests/docker/docker-compose.yml` pins published feature images
+  value even when the category exists, so per-heartbeat registration should look the category up first. As of CONTNM-203
+  scope extension 2, all five feature repos (base, ai, cheminformatics, knime, template) pin `continuumPlatformVersion`
+  0.0.23 and build on Gradle 9.9.4/JDK 25. `continuum-system-tests/docker/docker-compose.yml` pins published feature images
   (`continuum-feature-base:0.0.10`, `…cheminformatics:0.0.7`), so palette behaviour changes in the starter need locally
   rebuilt worker images to test. The api-server has its own `schema.sql` (init mode always) and may add idempotent
   `ALTER TABLE IF EXISTS node_tree_entries …` for columns the bridge owns.
