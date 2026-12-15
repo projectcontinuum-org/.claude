@@ -123,7 +123,7 @@ and required flags: `../factory/repos.txt`. Stack table and house rules: `../fac
 | `continuum-message-bridge` | Consumes workflow updates → MQTT to the UI and `workflow_runs.data` in Postgres (`WorkflowExecutionSnapshotToDbSyncHandler`). |
 | `continuum-api-server` | REST API (OpenAPI committed at `docs/api/continuum-api-server.openapi.yaml`), node registry, runs, outputs. |
 | `continuum-credentials-server`, `continuum-cluster-manager` | Credentials store/UI; worker cluster management. |
-| `continuum-gradle-plugin`, `continuum-avro-schemas` | Build tooling and Avro. The plugin sets `protobuf-java.version` 3.25.8 before importing the Boot BOM (guarded by `ContinuumProtobufPinTest`) so feature workers keep protobuf 3.25.x. |
+| `continuum-gradle-plugin`, `continuum-avro-schemas` | Build tooling and Avro. The plugin sets `protobuf-java.version` 4.36.2 before importing the Boot BOM (single platform line; `ContinuumProtobufPinTest` ties it to the catalog and the Boot BOM, root task `verifyProtobufVersions` checks the platform modules). |
 
 ### Kotlin Gradle project boundaries (verified 2026-12-11)
 

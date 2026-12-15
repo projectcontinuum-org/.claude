@@ -1224,14 +1224,14 @@
     {
       "id": "platform-boot-4-2-java-25-migration",
       "type": "concept",
-      "label": "CONTNM-203 (2026-12-11, IMPLEMENTED on branch CONTNM-203, uncommitted): platform-core 0.0.23 + gradle plugin + feature-base 0.0.10/-cheminformatics 0.0.8/-knime 0.0.4 (+ workbench generated clients, docs, charts, CI, system-tests compose) moved from Spring Boot 4.0.6/Kotlin 2.2.0/Java 21/Gradle 8.14 to Boot 4.2.0/Kotlin 2.4.21/Java 25/Gradle 9.9.4, with springdoc 3.2.1, Spring AI 2.1.0, Temporal 1.42.0 and detekt removed. Verified: platform-core build green on JDK 25, feature repos green, system tests on locally built images, expert review round 2 APPROVED. Behaviour fixes: forwarded prefix config, ProblemDetail instance interceptor (problem-detail-instance-config), Temporal workflowId null handling (fail-fast in ContinuumNodeActivity/KnimeNodeModel.run), Kotlin Script rewrite (compile once + ScriptRow, empty cell for no-value). Boot 4.2 BOM forces protobuf-java 4.36.2: pinned back to 3.25.8 in commons/starter, in the plugin (ContinuumProtobufPinTest) and in the knime scheduler. jib 3.5.5 for Java 25 bytecode. Scope extension 2 (2026-12-12, DONE, APPROVED, still uncommitted): continuum-feature-ai and continuum-feature-template also migrated to Gradle 9.9.4/JDK 25/platform 0.0.23 (feature-ai: 82 tests; feature-template: 13 tests, NodeData constructor fix, see feature-ai-worker-base-0-0-3 and template-nodedata-18-arg-fix). Version-bump rule for this ticket: bump a version number only if it is already released/published; feature-ai featureVersion stays 0.0.8 (unreleased) and feature-template featureVersion stays 0.0.2 (no release tags at all). NOT VERIFIED: real CI on JDK 25, publishing, full knime/feature-ai-worker base images, KNIME on Java 25, UI/load suites",
+      "label": "CONTNM-203 (2026-12-11, IMPLEMENTED on branch CONTNM-203, uncommitted): platform-core 0.0.23 + gradle plugin + feature-base 0.0.10/-cheminformatics 0.0.8/-knime 0.0.4 (+ workbench generated clients, docs, charts, CI, system-tests compose) moved from Spring Boot 4.0.6/Kotlin 2.2.0/Java 21/Gradle 8.14 to Boot 4.2.0/Kotlin 2.4.21/Java 25/Gradle 9.9.4, with springdoc 3.2.1, Spring AI 2.1.0, Temporal 1.42.0 and detekt removed. Verified: platform-core build green on JDK 25, feature repos green, system tests on locally built images, expert review round 2 APPROVED. Behaviour fixes: forwarded prefix config, ProblemDetail instance interceptor (problem-detail-instance-config), Temporal workflowId null handling (fail-fast in ContinuumNodeActivity/KnimeNodeModel.run), Kotlin Script rewrite (compile once + ScriptRow, empty cell for no-value). Boot 4.2 BOM forces protobuf-java 4.36.2: initially pinned back to 3.25.8; SUPERSEDED by CONTNM-216 (2026-12-15): one protobuf line 4.36.2 everywhere, see node protobuf-single-line-4-36-2. jib 3.5.5 for Java 25 bytecode. Scope extension 2 (2026-12-12, DONE, APPROVED, still uncommitted): continuum-feature-ai and continuum-feature-template also migrated to Gradle 9.9.4/JDK 25/platform 0.0.23 (feature-ai: 82 tests; feature-template: 13 tests, NodeData constructor fix, see feature-ai-worker-base-0-0-3 and template-nodedata-18-arg-fix). Version-bump rule for this ticket: bump a version number only if it is already released/published; feature-ai featureVersion stays 0.0.8 (unreleased) and feature-template featureVersion stays 0.0.2 (no release tags at all). NOT VERIFIED: real CI on JDK 25, publishing, full knime/feature-ai-worker base images, KNIME on Java 25, UI/load suites",
       "path": ".factory/CONTNM-203/REPORT.md",
       "doc": "dev-environment.md"
     },
     {
       "id": "platform-gradle-plugin",
       "type": "module",
-      "label": "continuum-gradle-plugin (org.projectcontinuum.feature convention plugin): holds the Boot/Cloud/Temporal/AWS/Jackson/Kotlin/toolchain/jib defaults consumed by the continuum-feature-* repos (ContinuumFeatureBase.kt:20-30, toolchain 21 at :72; ContinuumExtension.kt:37; depends on spring-boot-gradle-plugin, kotlin-gradle-plugin, kotlin-allopen, jib-gradle-plugin 3.4.1); today the jar is class version 69 (Java 25 bytecode, CONTNM-203) with Boot 4.2.0/Cloud 2026.0.0/Kotlin 2.4.21/Temporal 1.42.0/jib 3.5.5 defaults and eclipse-temurin:25-jre; it pins protobuf-java 3.25.8 before the Boot BOM import (ContinuumProtobufPinTest); it deliberately pins no CVE fixes (lz4-java is constrained by the platform modules, not the plugin); as of CONTNM-203 scope extension 2, all five feature repos (base, ai, cheminformatics, knime, template) consume it on Gradle 9.9.4/platform 0.0.23",
+      "label": "continuum-gradle-plugin (org.projectcontinuum.feature convention plugin): holds the Boot/Cloud/Temporal/AWS/Jackson/Kotlin/toolchain/jib defaults consumed by the continuum-feature-* repos (ContinuumFeatureBase.kt:20-30, toolchain 21 at :72; ContinuumExtension.kt:37; depends on spring-boot-gradle-plugin, kotlin-gradle-plugin, kotlin-allopen, jib-gradle-plugin 3.4.1); today the jar is class version 69 (Java 25 bytecode, CONTNM-203) with Boot 4.2.0/Cloud 2026.0.0/Kotlin 2.4.21/Temporal 1.42.0/jib 3.5.5 defaults and eclipse-temurin:25-jre; it sets protobuf-java 4.36.2 (PROTOBUF_JAVA_VERSION) before the Boot BOM import, tied to the catalog and the Boot BOM by ContinuumProtobufPinTest (CONTNM-216; was 3.25.8 under CONTNM-203); it deliberately pins no CVE fixes (lz4-java is constrained by the platform modules, not the plugin); as of CONTNM-203 scope extension 2, all five feature repos (base, ai, cheminformatics, knime, template) consume it on Gradle 9.9.4/platform 0.0.23",
       "path": "continuum-platform-core/continuum-gradle-plugin",
       "doc": "dev-environment.md"
     },
@@ -1276,6 +1276,41 @@
       "label": "continuum-feature-template's HelloJavaNodeModel.java (Java node sample) failed to compile against platform-core 0.0.23 because NodeData's constructor grew from 15 to 18 positional args. Verified order: id, description, title, subTitle, icon, nodeModel, busy, inputs, outputs, properties, propertiesSchema, propertiesUISchema, status, nodeProgress, iterationCount, maxIterations, retryOptions, collapsed. Fix passes null for iterationCount/maxIterations (backend-owned runtime state) and collapsed (nullable Boolean), matching Kotlin named/default-argument callers which are unaffected. Documented in continuum-platform-core RELEASE_NOTES_v0.0.23.md and in continuum-docs step-4-write-your-node.md/recipes.md/ecosystem/gradle-plugin.md's migration checklist. feature-template's own featureVersion stayed at 0.0.2 (no release tags exist) per the ticket's version-bump rule",
       "path": "continuum-feature-template/.../HelloJavaNodeModel.java",
       "doc": "architecture.md"
+    },
+    {
+      "id": "protobuf-single-line-4-36-2",
+      "type": "concept",
+      "label": "CONTNM-216 (2026-12-15, implemented, uncommitted): ONE protobuf-java line, 4.36.2, in platform-core and all feature repos; every 3.25.8 pin and the catalog alias protobuf-java-util removed. catalog `protobuf` == plugin constant PROTOBUF_JAVA_VERSION == default Boot 4.2 BOM, enforced by ContinuumProtobufPinTest (catalog path via system property continuum.versionCatalog). Platform-side guard: root task verifyProtobufVersions (gradle/protobuf-alignment.gradle.kts, part of check) over commons, starter, message-bridge, orchestration, api-server, loop-condition; continuum-knime-base is outside the guard (protobuf there NOT VERIFIED). Live run on amd64 images under arm64 emulation, JDK 25: smoke, tenancy, workflow, workflow-partial, runs, schedules, node-explorer, data, node-run-folders, credentials, forwarded-prefix and protobuf-runtime PASS; loops FAILED 2 and 13 checks on two runs (200 ms condition time box, cause not proven, see loops-200ms-time-box-emulation-flakiness). NOT VERIFIED: KNIME/ai/cheminformatics images, CI on JDK 25. Expert review APPROVED (6 MINOR, 2 NIT).",
+      "path": "continuum-platform-core/gradle/protobuf-alignment.gradle.kts",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "protobuf-runtime-suite",
+      "type": "concept",
+      "label": "continuum-system-tests `make protobuf-runtime`: k6 suite suites/api/protobuf-runtime.js (start workflow, FINISHED, stored outputs listed, cancel 204, cancelled run terminal; 8/8 on the final stack) plus read-only docker log scan scripts/protobuf-logscan.sh with pure rules in lib/protobufscan.js (test/protobuf.test.js). Also run by `make full`, not by `make api`.",
+      "path": "continuum-system-tests/scripts/protobuf-logscan.sh",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "loops-200ms-time-box-emulation-flakiness",
+      "type": "pitfall",
+      "label": "On amd64 images under arm64 emulation the loops suite is flaky: TimeBoxedConditionEvaluationRunner's 200 ms wall-clock limit is exceeded by cold CEL evaluations (LIMIT_EXCEEDED, 1 to 13 loop runs per suite run; 279/281 and 252/265 in the final round). Cause NOT proven (no protobuf/linkage error in the logs; a Java 21 comparison was impossible because the backup orchestration image was older than the api-server). Open item; options: native run or a configurable limit for the test stack.",
+      "path": "continuum-platform-core/continuum-loop-condition",
+      "doc": "workflows-and-loops.md"
+    },
+    {
+      "id": "compose-no-recreate-stale-worker-pitfall",
+      "type": "pitfall",
+      "label": "`docker compose up -d --no-recreate` keeps an existing container on its OLD image even after the image tag was rebuilt (a stale feature-base worker made stored-output checks fail). Use `up -d --force-recreate --no-deps <service>` and confirm with `docker inspect` image IDs.",
+      "path": "continuum-system-tests/docker/docker-compose.yml",
+      "doc": "dev-environment.md"
+    },
+    {
+      "id": "offline-build-cache-gaps-216",
+      "type": "pitfall",
+      "label": "Offline (`--offline`) gaps seen in CONTNM-216: continuum-feature-base module tests and `:worker:jibDockerBuild` need `kotlin-scripting-jvm-host:2.4.21` which is not in the offline Gradle cache; platform-core jibDockerBuild offline needs `eclipse-temurin:25-jre` in the local Jib cache (only 21-jre existed at first).",
+      "path": "continuum-feature-base",
+      "doc": "dev-environment.md"
     }
   ],
   "edges": [
@@ -2965,6 +3000,41 @@
       "from": "jre-only-compose-healthcheck",
       "to": "system-tests",
       "type": "part-of"
+    },
+    {
+      "from": "protobuf-single-line-4-36-2",
+      "to": "platform-gradle-plugin",
+      "type": "pins-via-constant"
+    },
+    {
+      "from": "protobuf-single-line-4-36-2",
+      "to": "platform-boot-4-2-java-25-migration",
+      "type": "supersedes-pin-of"
+    },
+    {
+      "from": "protobuf-runtime-suite",
+      "to": "system-tests",
+      "type": "part-of"
+    },
+    {
+      "from": "protobuf-single-line-4-36-2",
+      "to": "protobuf-runtime-suite",
+      "type": "verified-by"
+    },
+    {
+      "from": "loops-200ms-time-box-emulation-flakiness",
+      "to": "system-tests",
+      "type": "affects"
+    },
+    {
+      "from": "compose-no-recreate-stale-worker-pitfall",
+      "to": "system-tests",
+      "type": "affects"
+    },
+    {
+      "from": "offline-build-cache-gaps-216",
+      "to": "protobuf-single-line-4-36-2",
+      "type": "limited-verification-of"
     }
   ]
 }
