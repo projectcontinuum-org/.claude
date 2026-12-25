@@ -467,7 +467,7 @@
     {
       "id": "workbench-node-output-address",
       "type": "module",
-      "label": "continuum-workbench common/NodeOutputAddress.ts (isReadableOutputReference(storedReference) -> boolean; confirms a {remote}<folder>/<nodeId>/<executionFolder>/output.<port>.<ext> value is a well-formed readable reference; no longer extracts node/port ids — those are threaded down from the viewer)",
+      "label": "continuum-workbench common/NodeOutputAddress.ts (isReadableOutputReference(storedReference) -> boolean; confirms a {remote}<folder>/<nodeId>/<executionFolder>/output.<port>.<ext> value is a well-formed readable reference; no longer extracts node/port ids \u2014 those are threaded down from the viewer)",
       "doc": "workbench.md"
     },
     {
@@ -1311,9 +1311,60 @@
       "label": "Offline (`--offline`) gaps seen in CONTNM-216: continuum-feature-base module tests and `:worker:jibDockerBuild` need `kotlin-scripting-jvm-host:2.4.21` which is not in the offline Gradle cache; platform-core jibDockerBuild offline needs `eclipse-temurin:25-jre` in the local Jib cache (only 21-jre existed at first).",
       "path": "continuum-feature-base",
       "doc": "dev-environment.md"
+    },
+    {
+      "id": "jackson-2-3-split",
+      "type": "concept",
+      "label": "Jackson 2/3 split: Temporal's JacksonJsonPayloadConverter (1.42.0) uses Jackson 2 (com.fasterxml); Spring REST/Kafka use Jackson 3 (tools.jackson). Each module owns a TemporalPayloadMapperFactory (config/) that builds the Temporal payload ObjectMapper explicitly (replaces newDefaultObjectMapper() + KotlinModule); DataConverterConfig (orchestration) and AutoConfigure (worker-starter) delegate to it for the @Primary DataConverter bean, and ContinuumNodeActivity.FLOW_VARIABLES_MAPPER delegates too. Model classes in commons carry Jackson 2 annotations (read by both mappers). springdoc/swagger-core reads Jackson 2 annotations for OpenAPI generation; credentials-server carries runtimeOnly jackson-module-kotlin for this, but api-server no longer does (removed 2026-12-25; OpenApiSpecTest passes without it on springdoc 3.2.1). cluster-manager has real Jackson 2 runtime usage (WorkbenchService/OverlayService YAML, AuditLogger). commons uses Jackson 2 ObjectMapper in ValidationHelper/DataRowToMapConverter/KnimeNodeModel (transitive via temporal-sdk). feature-knime executor no longer pins jackson-module-kotlin (source uses Jackson 3; Jackson 2 comes transitively through the worker starter / Temporal). DataConverterRoundTripTest round-trips ContinuumWorkflowModel, PortData (SUCCESS/$error/$variable) and NodeActivityOutput through both mappers.",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/config/TemporalPayloadMapperFactory.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "temporal-payload-mapper-factory",
+      "type": "file",
+      "label": "TemporalPayloadMapperFactory (orchestration config/ and worker-starter config/): builds the Jackson 2 ObjectMapper Temporal's payload converter serializes workflow/activity payloads with, setting the same features as newDefaultObjectMapper() (WRITE_DATES_AS_TIMESTAMPS=false, ADJUST_DATES_TO_CONTEXT_TIME_ZONE=false, JavaTimeModule, Jdk8Module, KotlinModule, field visibility ANY) explicitly and documented. Deliberate copy in each module (not shared in commons; commons lacks jackson-module-kotlin as a direct dep). DataConverterConfig, AutoConfigure and ContinuumNodeActivity.FLOW_VARIABLES_MAPPER delegate to it; all test config files in both modules delegate to it too (one source of truth per module).",
+      "path": "continuum-platform-core/continuum-orchestration-service/src/main/kotlin/org/projectcontinuum/core/orchestration/config/TemporalPayloadMapperFactory.kt",
+      "doc": "architecture.md"
+    },
+    {
+      "id": "jackson-2-3-datatype-compile-classpath-pitfall",
+      "type": "pitfall",
+      "label": "Jackson 2 datatype compile-classpath pitfall: jackson-datatype-jsr310 (JavaTimeModule) and jackson-datatype-jdk8 (Jdk8Module) are implementation deps of temporal-sdk, so they are on a consumer's runtime classpath but hidden from its compile classpath. Calling newDefaultObjectMapper() compiled because it only needs JacksonJsonPayloadConverter (a Temporal class); the datatype classes were instantiated inside Temporal's jar. Once a module directly instantiates JavaTimeModule()/Jdk8Module(), it must declare them as implementation deps (orchestration-service BOM-managed unversioned; worker-starter pinned 2.21.2). Without them: 'Unresolved reference JavaTimeModule' at compile time.",
+      "path": "continuum-platform-core/continuum-orchestration-service/build.gradle.kts",
+      "doc": "architecture.md"
     }
   ],
   "edges": [
+    {
+      "from": "jackson-2-3-split",
+      "to": "orchestration",
+      "type": "affects",
+      "via": "DataConverterConfig builds Jackson 2 ObjectMapper for Temporal; BuiltinNodeRegistrationRequests uses Jackson 2 ObjectMapper for manifest JSON"
+    },
+    {
+      "from": "jackson-2-3-split",
+      "to": "worker-starter",
+      "type": "affects",
+      "via": "AutoConfigure builds Jackson 2 ObjectMapper for Temporal; NodeRegistrationSnapshots uses Jackson 2 ObjectMapper for manifest JSON"
+    },
+    {
+      "from": "jackson-2-3-split",
+      "to": "commons",
+      "type": "affects",
+      "via": "Model classes carry Jackson 2 annotations; ValidationHelper/DataRowToMapConverter/KnimeNodeModel use Jackson 2 ObjectMapper (transitive via temporal-sdk)"
+    },
+    {
+      "from": "jackson-2-3-split",
+      "to": "api-server",
+      "type": "affects",
+      "via": "runtimeOnly jackson-module-kotlin for springdoc OpenAPI generation; no direct Jackson 2 ObjectMapper in main source"
+    },
+    {
+      "from": "jackson-2-3-split",
+      "to": "feature-knime",
+      "type": "affects",
+      "via": "executor no longer pins jackson-module-kotlin (removed; source uses Jackson 3; Jackson 2 comes transitively through the worker starter / Temporal)"
+    },
     {
       "from": "workbench",
       "to": "api-server",
