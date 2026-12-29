@@ -1332,6 +1332,24 @@
       "label": "Jackson 2 datatype compile-classpath pitfall: jackson-datatype-jsr310 (JavaTimeModule) and jackson-datatype-jdk8 (Jdk8Module) are implementation deps of temporal-sdk, so they are on a consumer's runtime classpath but hidden from its compile classpath. Calling newDefaultObjectMapper() compiled because it only needs JacksonJsonPayloadConverter (a Temporal class); the datatype classes were instantiated inside Temporal's jar. Once a module directly instantiates JavaTimeModule()/Jdk8Module(), it must declare them as implementation deps (orchestration-service BOM-managed unversioned; worker-starter pinned 2.21.2). Without them: 'Unresolved reference JavaTimeModule' at compile time.",
       "path": "continuum-platform-core/continuum-orchestration-service/build.gradle.kts",
       "doc": "architecture.md"
+    },
+    {
+      "id": "starter-rest-client",
+      "type": "concept",
+      "label": "Worker starter RestClient bean continuumWorkerSpringbootStarterRestClient (credential fetch; replaced the RestTemplate bean; orchestration has its own orchestrationRestClient; the knime scheduler has its own apiServerRestClient bean)",
+      "path": "continuum-platform-core/continuum-worker-springboot-starter/src/main/kotlin/org/projectcontinuum/core/worker/starter/config/ContinuumWorkerSpringbootStarterRestClientConfig.kt"
+    },
+    {
+      "id": "knime-scheduler-rest-client",
+      "type": "concept",
+      "label": "Knime scheduler RestClient bean apiServerRestClient (ApiServerRestClientConfig; replaced the RestTemplate apiServerRestTemplate bean; 30s connect/read timeouts; CredentialsApiClient and WorkflowScheduleApiClient use the fluent RestClient API; the scheduler does not depend on the worker starter)",
+      "path": "continuum-feature-knime/scheduler/src/main/kotlin/org/projectcontinuum/core/knime/scheduler/config/ApiServerRestClientConfig.kt"
+    },
+    {
+      "id": "knime-root-build",
+      "type": "concept",
+      "label": "continuum-feature-knime root build.gradle.kts (declares kotlin jvm/plugin.spring/plugin.jpa with apply false so the Kotlin plugin loads once at the root classloader; allprojects test JVM flags cover every subproject including the scheduler)",
+      "path": "continuum-feature-knime/build.gradle.kts"
     }
   ],
   "edges": [
@@ -3086,6 +3104,28 @@
       "from": "offline-build-cache-gaps-216",
       "to": "protobuf-single-line-4-36-2",
       "type": "limited-verification-of"
+    },
+    {
+      "from": "starter-rest-client",
+      "to": "worker-starter",
+      "type": "part-of",
+      "via": "bean type changed RestTemplate -> RestClient; only feature-knime/scheduler uses RestTemplate, with its own bean"
+    },
+    {
+      "from": "knime-scheduler-rest-client",
+      "to": "feature-knime",
+      "type": "part-of"
+    },
+    {
+      "from": "knime-root-build",
+      "to": "feature-knime",
+      "type": "part-of"
+    },
+    {
+      "from": "knime-scheduler-rest-client",
+      "to": "starter-rest-client",
+      "type": "related-to",
+      "via": "same RestTemplate->RestClient migration pattern; the knime scheduler bean is independent of the starter bean"
     }
   ]
 }
