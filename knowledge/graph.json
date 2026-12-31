@@ -259,7 +259,15 @@
       "id": "workflow-viewer",
       "type": "file",
       "label": "WorkflowViewer.tsx + HistoryGauge.tsx",
-      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-viewer/WorkflowViewer.tsx"
+      "path": "continuum-workbench/workflow-editor-extension/src/browser/components/workflow-viewer/WorkflowViewer.tsx",
+      "note": "renders BaseNode/LoopNode like the editor; passes onOpenSettings (opens NodeDialog read-only) and onViewOutputs (same setSelectedNodeId path as double-click) via inline nodeTypes wrappers. No NodeRunProvider/NodeAvailabilityProvider (no Play/Reset, no offline icon). Read-only dialog props from common/ViewerNodeActions.ts (buildReadOnlyNodeDialogProps, nodeHasViewableOutputs), omitting validation keys so useConditionValidation no-ops. BaseNode/LoopNode gain optional onViewOutputs prop (table-icon button, always visible, before Settings gear). Implemented CONTNM-219; browser-verified 2026-12-29 (suite viewer-node-actions.mjs, 46/46: AC-1..AC-7, AC-10)."
+    },
+    {
+      "id": "viewer-node-actions",
+      "type": "file",
+      "label": "ViewerNodeActions.ts",
+      "path": "continuum-workbench/workflow-editor-extension/src/common/ViewerNodeActions.ts",
+      "note": "Pure helpers for the run viewer's per-node affordances. nodeHasViewableOutputs(nodeId, nodeToOutputsMap) mirrors the double-click guard and editor hasOutputs rule. buildReadOnlyNodeDialogProps(nodeData, nodeId) builds read-only NodeDialogProps from a snapshot node (readOnly=true, no validation keys, empty retry for loops). Structural ReadOnlyNodeDialogProps interface so specs can type-check without importing the browser tree. Added CONTNM-219; browser-verified 2026-12-29 (suite continuum-system-tests/suites/ui/viewer-node-actions.mjs)."
     },
     {
       "id": "viewer-widget",
@@ -3126,6 +3134,12 @@
       "to": "starter-rest-client",
       "type": "related-to",
       "via": "same RestTemplate->RestClient migration pattern; the knime scheduler bean is independent of the starter bean"
+    },
+    {
+      "from": "viewer-node-actions",
+      "to": "workflow-viewer",
+      "type": "used-by",
+      "via": "buildReadOnlyNodeDialogProps and nodeHasViewableOutputs"
     }
   ]
 }
