@@ -10,7 +10,25 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
   responsive: hides condition → max → "LOOP" id → collapse text becomes icon; collapsed width 300; no variable chips
   in the body), `BaseEdge`.
 - `browser/components/workflow-viewer/` — `WorkflowViewer.tsx` (React Flow viewer, top-right status icon + `HistoryGauge`
-  green ≤50 %, yellow >50 %, red >80 %), `HistoryGauge.tsx`.
+  green ≤50 %, yellow >50 %, red >80 %), `HistoryGauge.tsx`. Renders the same `BaseNode`/`LoopNode` as the editor and
+  passes `onOpenSettings` (opens `NodeDialog` read-only) and `onViewOutputs` (calls the same `setSelectedNodeId` path
+  as double-click) to both node types via inline `nodeTypes` wrappers. The canvas is **not** wrapped in
+  `NodeRunProvider`/`NodeAvailabilityProvider`, so `NodeRunActions`/`NodeOfflineIcon` return `null` (no Play/Reset,
+  no offline icon). Outputs are also reachable via `onNodeDoubleClick` → `NodeOutputViewer` (unchanged). The read-only
+  settings props are built by the pure `common/ViewerNodeActions.ts` (`buildReadOnlyNodeDialogProps`,
+  `nodeHasViewableOutputs`), which omits `validationWorkflow`/`validationNodeId`/`flowVariableOutputs` so
+  `useConditionValidation` no-ops (no server validate call). `BaseNode`/`LoopNode` gain an optional `onViewOutputs`
+  prop that renders a table-icon button (`data-testid="node-outputs-button-<id>"`, always visible, no hover opacity)
+  in the header before the Settings gear; the editor never sets it (its outputs button is in `NodeRunActions`).
+  Implemented CONTNM-219 (2026-12-29). Browser-verified 2026-12-29 (suite `continuum-system-tests/suites/ui/viewer-node-actions.mjs`,
+  46/46): plain nodes show `node-settings-button-<id>`/`node-outputs-button-<id>`, a loop shows `loop-settings-button` plus
+  `node-outputs-button-<id>` only when the loop box itself has an entry in the run's `nodeToOutputMap` (its members usually do,
+  the box itself often does not — a naturally occurring AC-3 case, not forced); both buttons are always visible (computed
+  opacity > 0 with no hover/focus/selection); no `node-play-button-*`/`node-reset-button-*`/offline icon anywhere in the
+  viewer; double-click still opens outputs; a loop's read-only settings show condition/maxIterations plus the
+  `useConditionValidation` "Condition not checked. The validation service may be unavailable." banner (visual confirmation of
+  no validate call); a node whose run-record snapshot has no `propertiesSchema` (simulated via response interception) opens the
+  dialog read-only with JSONForms' own "No applicable renderer found." in the Properties tab, not a throw or blank page.
 - `browser/widgets/workflow-viewer/WorkflowViewerWidget.tsx` — Theia widget; subscribes to live updates
   (`ExecutionService.watch`) and passes status/outputs/history counts down; for stored runs fetches via
   `WorkflowRunsService`. After Terminate it sets NO status itself: it shows the status the platform reports (the live
@@ -269,6 +287,14 @@ Layout (`continuum-workbench/`): `continuum-workbench` (Theia app, run target), 
 - Node output dialog data comes from `GET /api-server/api/v1/data/<runId>/nodes/<nodeId>/outputs/data`; only a run opened from the Workflow Runs history (full run fetch) has `nodeToOutputMap`.
 - Theia remembers its layout in localStorage across page loads in one browser (right side bar tab, open editors): never assume the Workflow Runs panel is visible; the tab click toggles it closed when it is already open.
 - A fresh workspace shows the "Do you trust the authors" dialog (button "Yes, I trust the authors"); the Welcome page "New Workflow" opens `Untitled-1.cwf`; Ctrl+S opens a "Save As..." dialog with a Name field. Explorer copy/paste by keyboard does not work headless (no clipboard).
+- Pitfall (found while browser-testing CONTNM-219's AC-5): when a REST response is modified through `launch()`'s `intercept`
+  option to simulate a run-record shape the server never actually sends (e.g. a node snapshot with its `propertiesSchema`
+  stripped), the viewer's live MQTT subscription (`WorkflowViewerWidget.ws.onmessage`, opened unconditionally by
+  `ExecutionService.watch` regardless of how the initial REST read was served) re-delivers the real, unmodified snapshot and
+  silently overwrites the simulated one on `update()`. Block the MQTT WebSocket too (the `terminate-status.mjs` `noLive`
+  pattern: override `window.WebSocket` via `page.evaluateOnNewDocument` to redirect any `/mqtt` URL to an unreachable host,
+  and allow-list the resulting `live-channel-blocked` connection error) whenever a scenario needs the browser to see ONLY a
+  REST-intercepted shape of a run record.
 
 ## Conventions
 
